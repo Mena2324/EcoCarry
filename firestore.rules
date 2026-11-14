@@ -52,6 +52,13 @@ service cloud.firestore {
           request.resource.data.status == 'available' &&
           request.resource.data.currentBorrowerId == null
         ) ||
+        // Verified Cashier Reuse Scan: Owner of borrowed bag keeps it linked while scanning at cashier
+        (
+          resource.data.status == 'borrowed' &&
+          resource.data.currentBorrowerId == request.auth.uid &&
+          request.resource.data.status == 'borrowed' &&
+          request.resource.data.currentBorrowerId == request.auth.uid
+        ) ||
         // Verified Report Missing: Bag was borrowed by request.auth.uid and is now marked missing
         (
           resource.data.status == 'borrowed' &&
@@ -85,24 +92,25 @@ service cloud.firestore {
         request.resource.data.points == 0 &&
         request.resource.data.bagsSavedTotal == 0;
 
-      // Updates strictly protect points: either exactly +50 on verified bag return,
+      // Updates strictly protect points: either exactly +50 on verified cashier QR scan,
       // point deduction on reward redemption, metadata/name edit, or admin action
-      allow update: if isOwner(userId) && (
-        isAdmin() ||
-        // Verified Return: Exactly +50 points and +1 bag saved
-        (
-          request.resource.data.points == resource.data.points + 50 &&
-          request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal + 1
-        ) ||
-        // Reward redemption: Points decrease by cost of redeemed reward, bags saved unchanged
-        (
-          request.resource.data.points <= resource.data.points &&
-          request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal
-        ) ||
-        // Profile text update: Points and bags saved remain strictly identical
-        (
-          request.resource.data.points == resource.data.points &&
-          request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal
+      allow update: if isAdmin() || (
+        isOwner(userId) && (
+          // Verified Cashier QR Scan: Exactly +50 points and +1 bag saved
+          (
+            request.resource.data.points == resource.data.points + 50 &&
+            request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal + 1
+          ) ||
+          // Reward redemption: Points decrease by cost of redeemed reward, bags saved unchanged
+          (
+            request.resource.data.points <= resource.data.points &&
+            request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal
+          ) ||
+          // Profile text update: Points and bags saved remain strictly identical
+          (
+            request.resource.data.points == resource.data.points &&
+            request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal
+          )
         )
       );
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useGreenBag } from '../context/GreenBagContext';
 import {
   X,
@@ -18,6 +19,7 @@ export const StudentPassModal: React.FC = () => {
     setIsStudentPassOpen,
     user,
     firebaseUser,
+    activeBags,
     resendVerificationEmail,
     setIsPrivacyNoticeOpen,
     setIsDeleteAccountOpen,
@@ -27,6 +29,7 @@ export const StudentPassModal: React.FC = () => {
   if (!isStudentPassOpen) return null;
 
   const isEmailVerified = firebaseUser?.emailVerified;
+  const passQrPayload = `ECOCARRY:USER:${firebaseUser?.uid || user.studentId}:${user.studentId}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
@@ -84,31 +87,31 @@ export const StudentPassModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Scannable Barcode & QR Code */}
-            <div className="mt-5 p-3 rounded-xl bg-white text-[#14261C] flex flex-col items-center justify-center shadow-inner">
-              <div className="flex items-center justify-center gap-[3px] h-10 w-full px-2">
-                {Array.from({ length: 44 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className={`h-full ${
-                      i % 3 === 0
-                        ? 'w-[3px] bg-black'
-                        : i % 2 === 0
-                        ? 'w-[1.5px] bg-black'
-                        : 'w-[1px] bg-black/40'
-                    }`}
-                  />
-                ))}
+            {/* Scannable Student Pass QR Code */}
+            <div className="mt-5 p-3.5 rounded-xl bg-white text-[#14261C] flex flex-col items-center justify-center shadow-inner">
+              <div className="p-2 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2]">
+                <QRCodeSVG
+                  value={passQrPayload}
+                  size={128}
+                  bgColor="#FAF9F5"
+                  fgColor="#14261C"
+                  level="M"
+                />
               </div>
-              <span className="font-mono text-[10px] tracking-widest text-black font-bold mt-1">
-                {user.studentId} • VERIFIED-NFC
+              <span className="font-mono text-[10px] tracking-widest text-[#186049] font-bold mt-2">
+                {user.studentId} • CASHIER PASS
               </span>
+              {activeBags.length > 0 && (
+                <span className="text-[10px] text-[#2D3E35] font-semibold mt-0.5">
+                  Linked Bag{activeBags.length > 1 ? 's' : ''}: {activeBags.map((b) => b.bagNumber).join(', ')}
+                </span>
+              )}
             </div>
 
             {/* Footer metadata */}
             <div className="mt-4 flex items-center justify-between text-[10px] text-white/80">
               <span className="flex items-center gap-1 font-semibold text-[#acf1d3]">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Good Standing • No Return Deadlines
+                <CheckCircle2 className="w-3.5 h-3.5" /> +50 Pts per Cashier Scan
               </span>
               <span>Member since {user.memberSince}</span>
             </div>
@@ -137,7 +140,7 @@ export const StudentPassModal: React.FC = () => {
         {/* Verification guarantee info */}
         <div className="mt-4 p-3 rounded-xl bg-[#def3e3] border border-[#E2DEC2] text-xs text-[#2D3E35] flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-[#186049] shrink-0" />
-          <span>This digital pass grants instant checkout privileges at all 6 APU Eco kiosks.</span>
+          <span>Earn +50 Eco Points every time a cashier scans & verifies your EcoCarry QR.</span>
         </div>
 
         {/* Account governance links */}

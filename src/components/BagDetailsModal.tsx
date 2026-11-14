@@ -151,7 +151,7 @@ export const BagDetailsModal: React.FC = () => {
                 onClick={handleReturnFromDetails}
                 className="w-full py-3.5 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-tactile-sm transition-all"
               >
-                <RotateCcw className="w-4 h-4" /> Drop-off / Return Now
+                <RotateCcw className="w-4 h-4" /> Return Bag to Campus Kiosk
               </button>
 
               <button

@@ -846,16 +846,16 @@ export const DeveloperConsoleModal: React.FC = () => {
 
                   {/* Admin Award Points Tool */}
                   <div className="pt-1 flex items-center justify-between">
-                    <span className="text-[11px] text-[#707974]">Admin Intervention:</span>
+                    <span className="text-[11px] text-[#707974]">Cashier / Admin Intervention:</span>
                     <div className="flex items-center gap-1.5">
                       <button
-                        onClick={() => adminAwardPoints(selectedAccountForInspection.studentId, 50)}
+                        onClick={() => adminAwardPoints(selectedAccountForInspection.id, 50)}
                         className="px-2.5 py-1 rounded-full bg-[#FAF9F5] hover:bg-[#def3e3] border border-[#E2DEC2] text-xs font-bold text-[#186049]"
                       >
                         +50 Points
                       </button>
                       <button
-                        onClick={() => adminAwardPoints(selectedAccountForInspection.studentId, 100)}
+                        onClick={() => adminAwardPoints(selectedAccountForInspection.id, 100)}
                         className="px-2.5 py-1 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold"
                       >
                         +100 Points
@@ -1138,13 +1138,14 @@ export const DeveloperConsoleModal: React.FC = () => {
                       1
                     </span>
                     <h4 className="text-xs font-bold text-[#14261C]">
-                      Test QR Borrow Flow (Hardware or Simulator)
+                      Test Cashier QR Verification &amp; +50 Eco Points
                     </h4>
                   </div>
                   <p className="text-[11px] text-[#2D3E35] ml-7">
-                    Tap the center <strong>SCAN QR</strong> button in bottom navigation. Tap any bag chip
-                    or scan a real QR code with your webcam. Complete the loan and see it instantly appear in
-                    Active Bags.
+                    Tap the center <strong>SCAN QR</strong> button in bottom navigation. Scan an official
+                    QR code (e.g. <strong>GB-0001</strong> to <strong>GB-0200</strong>) or enter it and tap{' '}
+                    <strong>Verify</strong>. The app links the bag, awards <strong>+50 Eco Points</strong>{' '}
+                    and 1 Gold Stamp, and returns directly to the <strong>Home</strong> page!
                   </p>
                 </div>
 
@@ -1154,12 +1155,13 @@ export const DeveloperConsoleModal: React.FC = () => {
                       2
                     </span>
                     <h4 className="text-xs font-bold text-[#14261C]">
-                      Test Bag Return & Stamp Progression
+                      Test Repeat Cashier Scan &amp; Account Lock Protection
                     </h4>
                   </div>
                   <p className="text-[11px] text-[#2D3E35] ml-7">
-                    On the Home screen, tap <strong>Return Bag</strong>. Choose any return bin station,
-                    confirm return, and watch confetti trigger. A new stamp is added to your passport card!
+                    Scan the same bag QR again with the owner&apos;s account to earn another{' '}
+                    <strong>+50 Eco Points</strong>. Any other student scanning that QR is blocked until the
+                    bag is reported as missing or returned to a campus kiosk.
                   </p>
                 </div>
 

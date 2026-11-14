@@ -202,15 +202,15 @@ export const HomeView: React.FC = () => {
             <div className="w-12 h-12 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mx-auto mb-2">
               <Leaf className="w-6 h-6" />
             </div>
-            <h3 className="font-bold text-[#14261C]">No active bags borrowed</h3>
+            <h3 className="font-bold text-[#14261C]">No active bags linked yet</h3>
             <p className="text-xs text-[#2D3E35] mt-1 max-w-xs mx-auto">
-              Scan a QR code at any APU cafe or campus station to pick up an eco-bag in 5 seconds.
+              Scan an EcoCarry QR code at the cashier to link your bag and earn +50 Eco Points on every scan.
             </p>
             <button
               onClick={handleBorrowDirect}
               className="mt-4 px-5 py-2.5 rounded-full bg-[#186049] text-white text-xs font-bold hover:bg-[#004734] transition-colors shadow-tactile-sm"
             >
-              Scan & Borrow Now
+              Scan Cashier QR (+50 Pts)
             </button>
           </div>
         ) : (
@@ -228,7 +228,7 @@ export const HomeView: React.FC = () => {
                           {bag.bagNumber}
                         </span>
                         <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF9F5] text-[#186049] border border-[#4A943E]">
-                          <CheckCircle2 className="w-3 h-3 text-[#4A943E]" /> Active Loan
+                          <CheckCircle2 className="w-3 h-3 text-[#4A943E]" /> Linked to Account
                         </span>
                       </div>
                       <p className="text-xs font-semibold text-[#2D3E35] mt-0.5">{bag.type}</p>
@@ -250,17 +250,25 @@ export const HomeView: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-1.5 justify-end">
                       <Sparkles className="w-3.5 h-3.5 text-[#4A943E] shrink-0" />
-                      <span className="font-semibold text-[11px] text-[#186049]">No 7-day limit • Keep anytime</span>
+                      <span className="font-semibold text-[11px] text-[#186049]">+50 Pts per Cashier Scan</span>
                     </div>
                   </div>
 
-                  {/* Action Buttons: Return Bag or Report Missing */}
+                  {/* Action Buttons: Scan at Cashier, Return to Kiosk, or Report Missing */}
                   <div className="mt-3.5 flex items-center gap-2">
                     <button
-                      onClick={() => handleReturnDirect(bag.id)}
-                      className="flex-1 py-2.5 px-4 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-tactile-sm active:scale-[0.99] transition-all"
+                      onClick={handleBorrowDirect}
+                      className="flex-1 py-2.5 px-3 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-tactile-sm active:scale-[0.99] transition-all"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" /> Return Bag & Collect Stamp
+                      <Sparkles className="w-3.5 h-3.5 text-[#93d8bb]" /> Cashier Scan (+50 Pts)
+                    </button>
+                    <button
+                      onClick={() => handleReturnDirect(bag.id)}
+                      className="py-2.5 px-3 rounded-full bg-[#FAF9F5] hover:bg-[#def3e3] text-[#186049] border border-[#E2DEC2] text-xs font-bold flex items-center justify-center gap-1 transition-colors"
+                      title="Return Bag to Kiosk"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Return</span>
                     </button>
                     <button
                       onClick={() => setSelectedBagDetails(bag)}
@@ -268,7 +276,7 @@ export const HomeView: React.FC = () => {
                       title="Report Missing"
                     >
                       <AlertTriangle className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Report Missing</span>
+                      <span className="hidden sm:inline">Missing</span>
                     </button>
                   </div>
                 </div>
@@ -289,8 +297,8 @@ export const HomeView: React.FC = () => {
             <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <PlusCircle className="w-5 h-5 text-[#186049]" />
             </div>
-            <span className="block text-sm font-bold text-[#14261C]">Borrow Eco-Bag</span>
-            <span className="text-[11px] text-[#2D3E35]">Scan QR tag at station</span>
+            <span className="block text-sm font-bold text-[#14261C]">Scan Cashier QR</span>
+            <span className="text-[11px] text-[#2D3E35]">Earn +50 Eco Points</span>
           </button>
 
           <button
@@ -355,7 +363,7 @@ export const HomeView: React.FC = () => {
             </div>
             <p className="text-xs font-bold text-[#14261C]">No recent activity recorded yet</p>
             <p className="text-[11px] text-[#2D3E35] mt-1 max-w-xs mx-auto">
-              Scan a QR code to borrow or return a bag. Your real-time eco logs will appear here.
+              Scan an EcoCarry QR code at the cashier to earn +50 Eco Points. Your real-time eco logs will appear here.
             </p>
           </div>
         ) : (

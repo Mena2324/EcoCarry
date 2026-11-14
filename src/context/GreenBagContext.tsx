@@ -700,10 +700,10 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  // 6. Borrow a physical bag using a Firestore Transaction
+  // 6. Cashier QR Verification & Point Award Transaction (+50 Eco Points every scan)
   const borrowBag = async (stationId: string, bagId: string, scannedQrToken?: string): Promise<boolean> => {
     if (!firebaseUser) {
-      showToast('Please sign in to borrow campus bags.', 'warning');
+      showToast('Please sign in to scan EcoCarry QR codes.', 'warning');
       return false;
     }
 
@@ -729,7 +729,10 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const bagDocRef = doc(db, 'bags', normalizedId);
     const userDocRef = doc(db, 'users', firebaseUser.uid);
     const userBagDocRef = doc(db, 'users', firebaseUser.uid, 'bags', normalizedId);
+    const campusDocRef = doc(db, 'campus', 'totals');
     const actDocRef = doc(collection(db, 'users', firebaseUser.uid, 'activities'));
+
+    let wasFirstActivation = false;
 
     try {
       await runTransaction(db, async (transaction) => {
@@ -738,21 +741,28 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           throw new Error(`Physical bag ${normalizedId} is not registered in the campus database.`);
         }
 
+        const userDoc = await transaction.get(userDocRef);
+        const currentPoints = userDoc.exists() ? (userDoc.data().points || 0) : 0;
+        const currentBags = userDoc.exists() ? (userDoc.data().bagsSavedTotal || 0) : 0;
+        const currentCo2 = userDoc.exists() ? (userDoc.data().co2SavedKg || 0) : 0;
+
         const bagData = bagDoc.data() as GlobalBag;
-        if (bagData.status === 'borrowed' || bagData.currentBorrowerId) {
-          throw new Error(
-            `This QR code (#${bagData.bagNumber}) is currently active and linked to an account. It cannot be used again until reported as missing or returned.`
-          );
-        }
 
         if (bagData.status === 'missing') {
           throw new Error(
-            `This QR code (#${bagData.bagNumber}) is currently flagged as missing. It cannot be checked out.`
+            `This QR code (#${bagData.bagNumber}) is currently flagged as missing. It cannot be scanned.`
           );
         }
 
-        if (bagData.status !== 'available') {
-          throw new Error(`Bag ${bagData.bagNumber} is currently not available for checkout.`);
+        // Locked to ANOTHER user's account -> strictly block until reported missing or returned
+        if (bagData.currentBorrowerId && bagData.currentBorrowerId !== firebaseUser.uid) {
+          throw new Error(
+            `This QR code (#${bagData.bagNumber}) is already linked to another account. It cannot be used until reported as missing.`
+          );
+        }
+
+        if (bagData.status !== 'available' && bagData.status !== 'borrowed') {
+          throw new Error(`Bag ${bagData.bagNumber} is currently not available for scanning.`);
         }
 
         // Verify QR security token if provided
@@ -760,52 +770,126 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           throw new Error(`Invalid or unverified QR security token for bag ${bagData.bagNumber}.`);
         }
 
-        // 1. Update physical bag in global collection
-        transaction.update(bagDocRef, {
-          status: 'borrowed',
-          currentBorrowerId: firebaseUser.uid,
-          currentBorrowerName: user.studentName,
-          borrowedStationId: station.id,
-          borrowedStationName: station.name,
-          borrowedAt: serverTimestamp(),
-        });
+        const isFirstActivation = bagData.status === 'available' && !bagData.currentBorrowerId;
+        wasFirstActivation = isFirstActivation;
 
-        // 2. Add to user's active bag list
-        transaction.set(userBagDocRef, {
-          bagNumber: bagData.bagNumber,
-          type: bagData.type,
-          borrowedAt: new Date().toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
-          borrowedStationId: station.id,
-          borrowedStationName: station.name,
-          dueDate: 'No deadline • Return anytime',
-          daysRemaining: 999,
-          status: 'active',
-          co2SavedGrams: bagData.co2SavedGrams || 50,
-          washCount: bagData.washCount || 0,
-          qrPayload: `ECOCARRY:BAG:${bagData.bagNumber}:${bagData.qrToken}`,
-        });
+        if (isFirstActivation) {
+          // 1a. Link physical bag to current student in global collection
+          transaction.update(bagDocRef, {
+            status: 'borrowed',
+            currentBorrowerId: firebaseUser.uid,
+            currentBorrowerName: user.studentName,
+            borrowedStationId: station.id,
+            borrowedStationName: station.name,
+            borrowedAt: serverTimestamp(),
+            lastCashierScanAt: serverTimestamp(),
+          });
 
-        // 3. Log activity record with server timestamp
+          // 2a. Add to user's active bag list
+          transaction.set(userBagDocRef, {
+            bagNumber: bagData.bagNumber,
+            type: bagData.type,
+            borrowedAt: new Date().toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+            borrowedStationId: station.id,
+            borrowedStationName: station.name,
+            dueDate: 'No deadline • Keep & reuse anytime',
+            daysRemaining: 999,
+            status: 'active',
+            co2SavedGrams: bagData.co2SavedGrams || 50,
+            washCount: bagData.washCount || 0,
+            qrPayload: `ECOCARRY:BAG:${bagData.bagNumber}:${bagData.qrToken}`,
+          });
+        } else {
+          // 1b. Owner reusing their linked bag at the cashier: keep linked and record cashier scan
+          transaction.update(bagDocRef, {
+            status: 'borrowed',
+            currentBorrowerId: firebaseUser.uid,
+            lastCashierScanAt: serverTimestamp(),
+            washCount: increment(1),
+          });
+        }
+
+        // 3. Award +50 Eco Points, +1 bag saved, and CO2 offset on EVERY cashier QR verification
+        if (userDoc.exists()) {
+          transaction.update(userDocRef, {
+            points: currentPoints + 50,
+            bagsSavedTotal: currentBags + 1,
+            co2SavedKg: Number((currentCo2 + 0.05).toFixed(2)),
+            activeStreak: increment(1),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          transaction.set(userDocRef, {
+            studentName: user.studentName,
+            studentId: user.studentId,
+            faculty: user.faculty,
+            tier: user.tier,
+            points: 50,
+            activeStreak: 1,
+            bagsSavedTotal: 1,
+            co2SavedKg: 0.05,
+            email: firebaseUser.email || '',
+            memberSince: user.memberSince,
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        // 4. Update campus collective milestone totals
+        transaction.set(
+          campusDocRef,
+          {
+            totalBagsEliminated: increment(1),
+            co2AvoidedKg: increment(0.05),
+            treesEquivalent: increment(1),
+            monthlyGoal: 180000,
+            lastCalculatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+
+        // 5. Log cashier scan activity with server timestamp
         transaction.set(actDocRef, {
-          action: 'Borrowed Bag',
+          action: isFirstActivation
+            ? 'Cashier QR Verified & Bag Linked (+50 Pts)'
+            : 'Cashier QR Scan Verified (+50 Pts)',
           bagNumber: bagData.bagNumber,
           location: station.name,
           time: 'Just now',
-          type: 'borrow',
+          type: 'points',
           timeServer: serverTimestamp(),
         });
       });
 
-      showToast(`Verified checkout for bag #${normalizedId}! Return anytime to any campus kiosk.`, 'success');
+      // Award stamp slot if passport has remaining unstamped slots
+      const firstUnstamped = stampSlots.findIndex((s) => !s.isStamped);
+      if (firstUnstamped !== -1) {
+        const stampIndex = firstUnstamped + 1;
+        await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${stampIndex}`), {
+          userId: firebaseUser.uid,
+          index: stampIndex,
+          isStamped: true,
+          stampedDate: new Date().toISOString(),
+          bagRef: normalizedId,
+        }).catch(() => {});
+      }
+
+      triggerConfetti();
+      showToast(
+        wasFirstActivation
+          ? `QR #${normalizedId} verified & linked! Earned +50 Eco Points & 1 Gold Stamp.`
+          : `Cashier scan verified for #${normalizedId}! Earned +50 Eco Points & 1 Gold Stamp.`,
+        'success'
+      );
+      setActiveTab('home');
       return true;
     } catch (err: any) {
-      console.error('Borrow transaction error:', err);
-      showToast(err.message || 'Failed to borrow bag in Firestore transaction.', 'warning');
+      console.error('Cashier QR verification error:', err);
+      showToast(err.message || 'Failed to verify QR scan in Firestore transaction.', 'warning');
       return false;
     }
   };
@@ -896,8 +980,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  // 7. Return a physical bag using a Firestore Transaction
-  // Stop letting clients write points: transaction enforces exactly +50 points on verified return
+  // 7. Return a physical bag to a campus kiosk (unlinks bag cleanly for reuse)
   const returnBag = async (bagId: string, stationId: string): Promise<boolean> => {
     if (!firebaseUser) {
       showToast('Please sign in to return bags.', 'warning');
@@ -908,7 +991,6 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const bagDocRef = doc(db, 'bags', bagId);
     const userDocRef = doc(db, 'users', firebaseUser.uid);
     const userBagDocRef = doc(db, 'users', firebaseUser.uid, 'bags', bagId);
-    const campusDocRef = doc(db, 'campus', 'totals');
     const actDocRef = doc(collection(db, 'users', firebaseUser.uid, 'activities'));
 
     // Generate fresh cryptographic QR token for next checkout cycle
@@ -927,9 +1009,6 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         const userDoc = await transaction.get(userDocRef);
-        const currentPoints = userDoc.exists() ? (userDoc.data().points || 0) : 0;
-        const currentBags = userDoc.exists() ? (userDoc.data().bagsSavedTotal || 0) : 0;
-        const currentCo2 = userDoc.exists() ? (userDoc.data().co2SavedKg || 0) : 0;
 
         // 1. Return bag in global collection with new rotated QR token
         transaction.update(bagDocRef, {
@@ -942,34 +1021,21 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           qrToken: newQrToken,
         });
 
-        // 2. Award exactly 50 points and 1 bag to user profile
-        transaction.update(userDocRef, {
-          points: currentPoints + 50,
-          bagsSavedTotal: currentBags + 1,
-          co2SavedKg: Number((currentCo2 + 0.05).toFixed(2)),
-          activeStreak: increment(1),
-          updatedAt: serverTimestamp(),
-        });
+        // 2. Touch user updatedAt (points stay as awarded during cashier QR scans)
+        if (userDoc.exists()) {
+          transaction.update(userDocRef, {
+            points: userDoc.data().points ?? 0,
+            bagsSavedTotal: userDoc.data().bagsSavedTotal ?? 0,
+            updatedAt: serverTimestamp(),
+          });
+        }
 
         // 3. Remove from user active bags
         transaction.delete(userBagDocRef);
 
-        // 4. Update campus collective goal on server
-        transaction.set(
-          campusDocRef,
-          {
-            totalBagsEliminated: increment(1),
-            co2AvoidedKg: increment(0.05),
-            treesEquivalent: increment(1),
-            monthlyGoal: 180000,
-            lastCalculatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-
-        // 5. Activity log with server timestamp
+        // 4. Activity log with server timestamp
         transaction.set(actDocRef, {
-          action: 'Returned Bag & Stamped',
+          action: 'Returned Bag to Kiosk',
           bagNumber: bagData.bagNumber,
           location: station.name,
           time: 'Just now',
@@ -978,21 +1044,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       });
 
-      // Update stamp card
-      const firstUnstamped = stampSlots.findIndex((s) => !s.isStamped);
-      if (firstUnstamped !== -1) {
-        const stampIndex = firstUnstamped + 1;
-        await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${stampIndex}`), {
-          userId: firebaseUser.uid,
-          index: stampIndex,
-          isStamped: true,
-          stampedDate: new Date().toISOString(),
-          bagRef: bagId,
-        }).catch(() => {});
-      }
-
-      showToast(`Bag #${bagId} successfully returned! Earned +50 Eco Points & 1 Gold Stamp.`, 'success');
-      triggerConfetti();
+      showToast(`Bag #${bagId} returned to ${station.name}! Ready for campus reuse.`, 'success');
+      setActiveTab('home');
       return true;
     } catch (err: any) {
       console.error('Return transaction error:', err);
@@ -1075,18 +1128,33 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   // Developer & Admin helpers (Exclusive to developer email)
-  const adminAwardPoints = async (studentId: string, amount: number) => {
+  const adminAwardPoints = async (targetUserId: string, amount: number) => {
     if (!isCurrentUserAdmin || !firebaseUser) return;
     try {
+      const targetRef = doc(db, 'users', targetUserId);
+      const snap = await getDoc(targetRef);
+      if (!snap.exists()) {
+        showToast('Cannot award points: user has not signed in to Firestore yet.', 'warning');
+        return;
+      }
       await setDoc(
-        doc(db, 'users', firebaseUser.uid),
+        targetRef,
         {
           points: increment(amount),
+          bagsSavedTotal: increment(1),
           updatedAt: serverTimestamp(),
         },
         { merge: true }
       );
-      showToast(`Admin: Awarded +${amount} points to student.`, 'success');
+      await setDoc(doc(collection(db, 'users', targetUserId, 'activities')), {
+        action: `Cashier Scan Verified (+${amount} Pts)`,
+        bagNumber: 'CASHIER-SCAN',
+        location: 'Campus Cashier Desk',
+        time: 'Just now',
+        type: 'points',
+        timeServer: serverTimestamp(),
+      });
+      showToast(`Cashier/Admin: Awarded +${amount} points to student account.`, 'success');
     } catch (err) {
       showToast('Admin write failed.', 'warning');
     }

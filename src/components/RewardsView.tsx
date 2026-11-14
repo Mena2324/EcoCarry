@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useGreenBag } from '../context/GreenBagContext';
 import {
   Ticket,
@@ -81,10 +82,10 @@ export const RewardsView: React.FC = () => {
               </span>
             </div>
             <h2 className="text-lg font-extrabold text-[#14261C] mt-1 tracking-tight">
-              Return & Reward Passport
+              Cashier Scan Loyalty Passport
             </h2>
             <p className="text-xs text-[#2D3E35]">
-              Earn 1 gold stamp with each verified on-time bag return.
+              Earn 1 gold stamp &amp; +50 Eco Points every time a cashier verifies your QR scan.
             </p>
           </div>
           <div className="w-10 h-10 rounded-full bg-[#FAF9F5] border border-[#E2DEC2] flex items-center justify-center text-[#D98327] shadow-tactile-sm">
@@ -124,7 +125,7 @@ export const RewardsView: React.FC = () => {
           <span className="text-[#2D3E35] font-semibold">
             {stampedCount === 10
               ? '🎉 Card completed! Unlock premium perks below.'
-              : `${10 - stampedCount} returns to complete full card`}
+              : `${10 - stampedCount} cashier scans to complete full card`}
           </span>
           <span className="text-[11px] font-bold text-[#186049]">
             {Math.round((stampedCount / 10) * 100)}%
@@ -281,19 +282,14 @@ export const RewardsView: React.FC = () => {
 
               {/* QR Voucher Code Box */}
               <div className="my-5 p-4 rounded-2xl bg-white border border-[#E2DEC2] flex flex-col items-center justify-center shadow-inner">
-                <div className="w-40 h-40 bg-[#FAF9F5] p-2 rounded-xl border border-[#E2DEC2] flex flex-col items-center justify-center">
-                  <div className="grid grid-cols-6 gap-1 w-32 h-32 p-1 bg-white">
-                    {Array.from({ length: 36 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className={`rounded-[2px] ${
-                          i % 2 === 0 || i % 7 === 0 || i < 8 || i > 28
-                            ? 'bg-[#186049]'
-                            : 'bg-transparent'
-                        }`}
-                      />
-                    ))}
-                  </div>
+                <div className="p-3 bg-[#FAF9F5] rounded-xl border border-[#E2DEC2] flex flex-col items-center justify-center">
+                  <QRCodeSVG
+                    value={`ECOCARRY:VOUCHER:${selectedVoucherForModal.code}`}
+                    size={136}
+                    bgColor="#FAF9F5"
+                    fgColor="#186049"
+                    level="M"
+                  />
                 </div>
                 <span className="text-xs font-mono font-bold text-[#186049] tracking-widest mt-3 bg-[#def3e3] px-3 py-1 rounded-full">
                   {selectedVoucherForModal.code}
