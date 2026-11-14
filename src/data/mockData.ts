@@ -38,6 +38,9 @@ const STATIONS_MAP = [
   { id: 'st-6', name: 'Sports Complex & Arena' },
 ];
 
+export const CASHIER_REPEAT_QR_ID = 'GB-1111';
+export const CASHIER_REPEAT_QR_TOKEN = 'TOKEN-GB-1111-CASHIER';
+
 export const INITIAL_GLOBAL_BAGS: GlobalBag[] = Array.from({ length: 200 }, (_, i) => {
   const num = (i + 1).toString().padStart(4, '0');
   const bagNumber = `GB-${num}`;

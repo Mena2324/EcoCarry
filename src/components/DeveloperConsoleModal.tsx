@@ -1155,13 +1155,14 @@ export const DeveloperConsoleModal: React.FC = () => {
                       2
                     </span>
                     <h4 className="text-xs font-bold text-[#14261C]">
-                      Test Repeat Cashier Scan &amp; Account Lock Protection
+                      Test Repeat Cashier Scan (GB-1111) &amp; Bag Lock Protection
                     </h4>
                   </div>
                   <p className="text-[11px] text-[#2D3E35] ml-7">
-                    Scan the same bag QR again with the owner&apos;s account to earn another{' '}
-                    <strong>+50 Eco Points</strong>. Any other student scanning that QR is blocked until the
-                    bag is reported as missing or returned to a campus kiosk.
+                    <strong>GB-1111</strong> is the only QR code allowed for repeat cashier scans—scanning{' '}
+                    <strong>GB-1111</strong> awards <strong>+50 Eco Points</strong> every time. Individual
+                    bag QRs (<strong>GB-0001</strong> to <strong>GB-0200</strong>) lock to the student&apos;s
+                    account after their first scan and cannot be scanned again until reported as missing or returned.
                   </p>
                 </div>
 

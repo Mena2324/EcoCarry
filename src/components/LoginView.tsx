@@ -124,6 +124,18 @@ export const LoginView: React.FC = () => {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setErrorMessage(null);
+    setIsLoading(true);
+    try {
+      await loginWithGoogle();
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Google sign-in failed. You can also sign in or create an account with Email & Password below.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-[85vh] flex flex-col justify-between py-3 sm:py-6 px-1">
       <div className="space-y-5">
@@ -261,8 +273,9 @@ export const LoginView: React.FC = () => {
             {/* Google Firebase Login Button */}
             <button
               type="button"
-              onClick={loginWithGoogle}
-              className="w-full py-3.5 rounded-full bg-white border border-[#E2DEC2] hover:bg-[#def3e3]/50 text-[#14261C] font-bold text-xs flex items-center justify-center gap-2.5 shadow-sm transition-all mb-4"
+              onClick={handleGoogleLogin}
+              disabled={isLoading}
+              className="w-full py-3.5 rounded-full bg-white border border-[#E2DEC2] hover:bg-[#def3e3]/50 disabled:opacity-50 text-[#14261C] font-bold text-xs flex items-center justify-center gap-2.5 shadow-sm transition-all mb-4"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path

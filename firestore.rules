@@ -52,12 +52,10 @@ service cloud.firestore {
           request.resource.data.status == 'available' &&
           request.resource.data.currentBorrowerId == null
         ) ||
-        // Verified Cashier Reuse Scan: Owner of borrowed bag keeps it linked while scanning at cashier
+        // Verified Cashier Repeat-Scan QR: Only GB-1111 is allowed for repeat cashier scans
         (
-          resource.data.status == 'borrowed' &&
-          resource.data.currentBorrowerId == request.auth.uid &&
-          request.resource.data.status == 'borrowed' &&
-          request.resource.data.currentBorrowerId == request.auth.uid
+          bagId == 'GB-1111' &&
+          request.resource.data.status == 'available'
         ) ||
         // Verified Report Missing: Bag was borrowed by request.auth.uid and is now marked missing
         (

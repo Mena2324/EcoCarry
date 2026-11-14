@@ -11,6 +11,7 @@ import {
   RefreshCw,
   CheckCircle2,
 } from 'lucide-react';
+import { CASHIER_REPEAT_QR_ID, CASHIER_REPEAT_QR_TOKEN } from '../data/mockData';
 
 export const ScannerModal: React.FC = () => {
   const {
@@ -170,6 +171,33 @@ export const ScannerModal: React.FC = () => {
     }
 
     if (scannerMode === 'borrow') {
+      const isCashierRepeatQr = bagId === CASHIER_REPEAT_QR_ID;
+      const stationId = selectedStationForBorrow || stations[0]?.id || 'st-1';
+
+      if (isCashierRepeatQr) {
+        isVerifyingRef.current = true;
+        setIsVerifying(true);
+        try {
+          const success = await borrowBag(
+            stationId,
+            CASHIER_REPEAT_QR_ID,
+            token || CASHIER_REPEAT_QR_TOKEN
+          );
+          if (success) {
+            setManualCode('');
+            await stopCamera();
+            setIsScannerOpen(false);
+            setActiveTab('home');
+          } else {
+            lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
+          }
+        } finally {
+          isVerifyingRef.current = false;
+          setIsVerifying(false);
+        }
+        return;
+      }
+
       const targetBag = globalBags.find(
         (b) => b.id.toUpperCase() === bagId || b.bagNumber.toUpperCase() === bagId
       );
@@ -177,7 +205,7 @@ export const ScannerModal: React.FC = () => {
       if (!targetBag) {
         lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
         showToast(
-          `Unrecognized QR Code "${bagId}". Only official EcoCarry QR codes (#GB-0001 to #GB-0200) are accepted.`,
+          `Unrecognized QR Code "${bagId}". Only official bag QR codes (#GB-0001 to #GB-0200) or Cashier QR (${CASHIER_REPEAT_QR_ID}) are accepted.`,
           'warning'
         );
         return;
@@ -192,17 +220,22 @@ export const ScannerModal: React.FC = () => {
         return;
       }
 
-      // Block if linked to a DIFFERENT user's account
-      if (targetBag.currentBorrowerId && targetBag.currentBorrowerId !== firebaseUser?.uid) {
+      // Block repeat scans on GB-0001..GB-0200 once linked to ANY account (including same owner)
+      if (targetBag.status === 'borrowed' || targetBag.currentBorrowerId) {
         lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
-        showToast(
-          `Bag #${targetBag.bagNumber} is already linked to another account. It cannot be used until reported as missing.`,
-          'warning'
-        );
+        if (targetBag.currentBorrowerId === firebaseUser?.uid) {
+          showToast(
+            `Bag #${targetBag.bagNumber} is already linked to your account. Use Cashier QR ${CASHIER_REPEAT_QR_ID} for repeat +50 points scans.`,
+            'warning'
+          );
+        } else {
+          showToast(
+            `Bag #${targetBag.bagNumber} is already linked to another account. It cannot be used until reported as missing.`,
+            'warning'
+          );
+        }
         return;
       }
-
-      const stationId = selectedStationForBorrow || stations[0]?.id || 'st-1';
 
       isVerifyingRef.current = true;
       setIsVerifying(true);
@@ -355,14 +388,14 @@ export const ScannerModal: React.FC = () => {
               </div>
 
               <p className="text-[11px] text-[#2D3E35] mb-3 leading-relaxed">
-                Point your camera at the EcoCarry QR label at checkout, or enter the scanned QR code below to verify and return to Home with +50 Eco Points.
+                Scan a bag QR (#GB-0001 to #GB-0200) to link it once, or scan Cashier QR <strong>GB-1111</strong> to earn +50 Eco Points on every repeat checkout.
               </p>
 
               <form onSubmit={handleManualSubmit}>
                 <div className="relative">
                   <input
                     type="text"
-                    placeholder="Enter scanned QR (e.g. GB-0001)"
+                    placeholder="Enter scanned QR (e.g. GB-1111)"
                     value={manualCode}
                     onChange={(e) => setManualCode(e.target.value)}
                     disabled={isVerifying}

@@ -49,6 +49,8 @@ import {
   INITIAL_GLOBAL_BAGS,
   INITIAL_DEV_ACCOUNTS,
   INITIAL_CAMPUS_EVENTS,
+  CASHIER_REPEAT_QR_ID,
+  CASHIER_REPEAT_QR_TOKEN,
   DevAccount,
 } from '../data/mockData';
 
@@ -537,7 +539,22 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       showToast(`Welcome, ${fbUser.displayName || fbUser.email}! Verified with Firebase.`, 'success');
     } catch (err: any) {
       console.error('Google sign-in error:', err);
-      showToast(err.message || 'Google sign-in was interrupted. Please try again.', 'warning');
+      const code = err?.code || '';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      let msg = err?.message || 'Google sign-in was interrupted. Please try again.';
+
+      if (code === 'auth/unauthorized-domain') {
+        msg = `Domain "${host}" is not yet in Firebase Authorized Domains. Ask the app admin to add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, or sign in with Email & Password below.`;
+      } else if (code === 'auth/popup-blocked') {
+        msg = 'Google sign-in popup was blocked by your browser. Please allow popups for this site or use Email & Password below.';
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        msg = 'Google sign-in popup was closed before finishing. Please try again or use Email & Password.';
+      } else if (code === 'auth/operation-not-allowed') {
+        msg = 'Google Sign-In is not enabled in Firebase Authentication → Sign-in method. Please enable Google provider or use Email & Password.';
+      }
+
+      showToast(msg, 'warning');
+      throw new Error(msg);
     }
   };
 
@@ -700,7 +717,9 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  // 6. Cashier QR Verification & Point Award Transaction (+50 Eco Points every scan)
+  // 6. Cashier QR Verification & Point Award Transaction
+  // - GB-0001..GB-0200: Single activation (links bag to account + initial 50 pts; locked until missing/returned)
+  // - GB-1111: ONLY QR code allowed for repeat cashier scans (+50 Eco Points every scan)
   const borrowBag = async (stationId: string, bagId: string, scannedQrToken?: string): Promise<boolean> => {
     if (!firebaseUser) {
       showToast('Please sign in to scan EcoCarry QR codes.', 'warning');
@@ -713,13 +732,16 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       normalizedId = `GB-${digits.padStart(4, '0')}`;
     }
 
-    // Verify it belongs to the 200 accepted campus QR codes
-    const validBagRecord = INITIAL_GLOBAL_BAGS.find(
-      (b) => b.id === normalizedId || b.bagNumber === normalizedId
-    );
-    if (!validBagRecord) {
+    const isCashierRepeatQr = normalizedId === CASHIER_REPEAT_QR_ID;
+
+    // Verify it is either the dedicated Cashier Repeat QR (GB-1111) or one of the 200 accepted bag QR codes
+    const validBagRecord = isCashierRepeatQr
+      ? null
+      : INITIAL_GLOBAL_BAGS.find((b) => b.id === normalizedId || b.bagNumber === normalizedId);
+
+    if (!isCashierRepeatQr && !validBagRecord) {
       showToast(
-        `Invalid QR code "${bagId}". Only official EcoCarry QR codes (#GB-0001 to #GB-0200) are accepted.`,
+        `Invalid QR code "${bagId}". Only official bag QR codes (#GB-0001 to #GB-0200) or Cashier QR (${CASHIER_REPEAT_QR_ID}) are accepted.`,
         'warning'
       );
       return false;
@@ -732,49 +754,54 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const campusDocRef = doc(db, 'campus', 'totals');
     const actDocRef = doc(collection(db, 'users', firebaseUser.uid, 'activities'));
 
-    let wasFirstActivation = false;
-
     try {
       await runTransaction(db, async (transaction) => {
-        const bagDoc = await transaction.get(bagDocRef);
-        if (!bagDoc.exists()) {
-          throw new Error(`Physical bag ${normalizedId} is not registered in the campus database.`);
-        }
-
         const userDoc = await transaction.get(userDocRef);
         const currentPoints = userDoc.exists() ? (userDoc.data().points || 0) : 0;
         const currentBags = userDoc.exists() ? (userDoc.data().bagsSavedTotal || 0) : 0;
         const currentCo2 = userDoc.exists() ? (userDoc.data().co2SavedKg || 0) : 0;
 
-        const bagData = bagDoc.data() as GlobalBag;
+        if (isCashierRepeatQr) {
+          // Verify optional token if scanned from a generated ECOCARRY payload
+          if (scannedQrToken && scannedQrToken !== CASHIER_REPEAT_QR_TOKEN) {
+            throw new Error(`Invalid or unverified QR security token for ${CASHIER_REPEAT_QR_ID}.`);
+          }
+        } else {
+          const bagDoc = await transaction.get(bagDocRef);
+          if (!bagDoc.exists()) {
+            throw new Error(`Physical bag ${normalizedId} is not registered in the campus database.`);
+          }
 
-        if (bagData.status === 'missing') {
-          throw new Error(
-            `This QR code (#${bagData.bagNumber}) is currently flagged as missing. It cannot be scanned.`
-          );
-        }
+          const bagData = bagDoc.data() as GlobalBag;
 
-        // Locked to ANOTHER user's account -> strictly block until reported missing or returned
-        if (bagData.currentBorrowerId && bagData.currentBorrowerId !== firebaseUser.uid) {
-          throw new Error(
-            `This QR code (#${bagData.bagNumber}) is already linked to another account. It cannot be used until reported as missing.`
-          );
-        }
+          if (bagData.status === 'missing') {
+            throw new Error(
+              `This QR code (#${bagData.bagNumber}) is currently flagged as missing. It cannot be scanned.`
+            );
+          }
 
-        if (bagData.status !== 'available' && bagData.status !== 'borrowed') {
-          throw new Error(`Bag ${bagData.bagNumber} is currently not available for scanning.`);
-        }
+          // Strict single-link rule: GB-0001..GB-0200 cannot be used again once linked (even by the same owner)
+          if (bagData.status === 'borrowed' || bagData.currentBorrowerId) {
+            if (bagData.currentBorrowerId === firebaseUser.uid) {
+              throw new Error(
+                `Bag #${bagData.bagNumber} is already linked to your account. Only Cashier QR ${CASHIER_REPEAT_QR_ID} can be scanned repeatedly for +50 points.`
+              );
+            }
+            throw new Error(
+              `This QR code (#${bagData.bagNumber}) is already linked to another account. It cannot be used until reported as missing.`
+            );
+          }
 
-        // Verify QR security token if provided
-        if (scannedQrToken && bagData.qrToken && bagData.qrToken !== scannedQrToken) {
-          throw new Error(`Invalid or unverified QR security token for bag ${bagData.bagNumber}.`);
-        }
+          if (bagData.status !== 'available') {
+            throw new Error(`Bag ${bagData.bagNumber} is currently not available for scanning.`);
+          }
 
-        const isFirstActivation = bagData.status === 'available' && !bagData.currentBorrowerId;
-        wasFirstActivation = isFirstActivation;
+          // Verify QR security token if provided
+          if (scannedQrToken && bagData.qrToken && bagData.qrToken !== scannedQrToken) {
+            throw new Error(`Invalid or unverified QR security token for bag ${bagData.bagNumber}.`);
+          }
 
-        if (isFirstActivation) {
-          // 1a. Link physical bag to current student in global collection
+          // 1. Link physical bag to current student in global collection
           transaction.update(bagDocRef, {
             status: 'borrowed',
             currentBorrowerId: firebaseUser.uid,
@@ -785,7 +812,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             lastCashierScanAt: serverTimestamp(),
           });
 
-          // 2a. Add to user's active bag list
+          // 2. Add to user's active bag list
           transaction.set(userBagDocRef, {
             bagNumber: bagData.bagNumber,
             type: bagData.type,
@@ -804,17 +831,9 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             washCount: bagData.washCount || 0,
             qrPayload: `ECOCARRY:BAG:${bagData.bagNumber}:${bagData.qrToken}`,
           });
-        } else {
-          // 1b. Owner reusing their linked bag at the cashier: keep linked and record cashier scan
-          transaction.update(bagDocRef, {
-            status: 'borrowed',
-            currentBorrowerId: firebaseUser.uid,
-            lastCashierScanAt: serverTimestamp(),
-            washCount: increment(1),
-          });
         }
 
-        // 3. Award +50 Eco Points, +1 bag saved, and CO2 offset on EVERY cashier QR verification
+        // 3. Award +50 Eco Points, +1 bag saved, and CO2 offset
         if (userDoc.exists()) {
           transaction.update(userDocRef, {
             points: currentPoints + 50,
@@ -854,10 +873,10 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         // 5. Log cashier scan activity with server timestamp
         transaction.set(actDocRef, {
-          action: isFirstActivation
-            ? 'Cashier QR Verified & Bag Linked (+50 Pts)'
-            : 'Cashier QR Scan Verified (+50 Pts)',
-          bagNumber: bagData.bagNumber,
+          action: isCashierRepeatQr
+            ? 'Cashier QR Scan Verified (+50 Pts)'
+            : 'Bag QR Verified & Linked (+50 Pts)',
+          bagNumber: normalizedId,
           location: station.name,
           time: 'Just now',
           type: 'points',
@@ -880,9 +899,9 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       triggerConfetti();
       showToast(
-        wasFirstActivation
-          ? `QR #${normalizedId} verified & linked! Earned +50 Eco Points & 1 Gold Stamp.`
-          : `Cashier scan verified for #${normalizedId}! Earned +50 Eco Points & 1 Gold Stamp.`,
+        isCashierRepeatQr
+          ? `Cashier QR ${CASHIER_REPEAT_QR_ID} verified! Earned +50 Eco Points & 1 Gold Stamp.`
+          : `Bag #${normalizedId} linked & verified! Earned +50 Eco Points & 1 Gold Stamp.`,
         'success'
       );
       setActiveTab('home');
