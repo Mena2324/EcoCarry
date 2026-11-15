@@ -14,6 +14,7 @@ import { LoginView } from './components/LoginView';
 import { DeveloperConsoleModal } from './components/DeveloperConsoleModal';
 import { PrivacyNoticeModal } from './components/PrivacyNoticeModal';
 import { AccountDeletionModal } from './components/AccountDeletionModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 const MainContent: React.FC = () => {
   const { activeTab, isAuthenticated } = useGreenBag();
@@ -40,8 +41,9 @@ const MainContent: React.FC = () => {
           </div>
         )}
 
-        {/* Global Toast */}
+        {/* Global Toast & Offline Status */}
         <Toast />
+        <OfflineIndicator />
 
         {!isAuthenticated ? (
           <div className="p-4 sm:p-6">

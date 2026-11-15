@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGreenBag } from '../context/GreenBagContext';
 import { Leaf, QrCode, Sparkles, Smartphone, Monitor, LogOut, Database, Shield } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   isMobileFrame: boolean;
@@ -51,6 +52,9 @@ export const Header: React.FC<HeaderProps> = ({ isMobileFrame, setIsMobileFrame 
             {isMobileFrame ? <Monitor className="w-3.5 h-3.5 text-[#186049]" /> : <Smartphone className="w-3.5 h-3.5 text-[#186049]" />}
             <span className="font-semibold text-[11px]">{isMobileFrame ? 'Full View' : 'Phone Frame'}</span>
           </button>
+
+          {/* Install App Button (hidden when already installed as PWA) */}
+          <PWAInstallButton variant="compact" />
 
           {/* Privacy Policy */}
           <button

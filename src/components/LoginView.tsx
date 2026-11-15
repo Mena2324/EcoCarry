@@ -17,6 +17,7 @@ import {
   AlertCircle,
   HelpCircle,
 } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export const LoginView: React.FC = () => {
   const {
@@ -154,6 +155,9 @@ export const LoginView: React.FC = () => {
             Asia Pacific University • Verified Campus Reusable Bag Network
           </p>
         </div>
+
+        {/* Direct Phone Install Prompt Banner */}
+        <PWAInstallButton variant="banner" />
 
         {/* Auth Mode Switcher (Sign In vs Create Account) */}
         <div className="flex items-center justify-center">
