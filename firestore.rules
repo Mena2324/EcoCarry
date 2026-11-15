@@ -94,10 +94,15 @@ service cloud.firestore {
       // point deduction on reward redemption, metadata/name edit, or admin action
       allow update: if isAdmin() || (
         isOwner(userId) && (
-          // Verified Cashier QR Scan: Exactly +50 points and +1 bag saved
+          // Verified Physical Bag Link (GB-0001..GB-0200): Exactly +50 points and +1 bag saved
           (
             request.resource.data.points == resource.data.points + 50 &&
             request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal + 1
+          ) ||
+          // Verified Cashier QR Scan (GB-1111): Exactly +50 points, bags saved unchanged
+          (
+            request.resource.data.points == resource.data.points + 50 &&
+            request.resource.data.bagsSavedTotal == resource.data.bagsSavedTotal
           ) ||
           // Reward redemption: Points decrease by cost of redeemed reward, bags saved unchanged
           (

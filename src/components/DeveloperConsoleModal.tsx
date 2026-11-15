@@ -53,13 +53,13 @@ export const DeveloperConsoleModal: React.FC = () => {
     publishEventNow,
     toggleEventStatus,
     deleteCampusEvent,
+    deleteAllCampusEvents,
     firebaseProjectId,
     firebaseConnected,
     activeBags,
     globalBags,
     seedAll200BagsToFirestore,
     stations,
-    resetData,
   } = useGreenBag();
 
   const [activeTab, setActiveTab] = useState<'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing'>('events');
@@ -303,13 +303,24 @@ export const DeveloperConsoleModal: React.FC = () => {
                     at your scheduled time, or click <strong>Publish Now</strong> to trigger instantly for all students.
                   </p>
                 </div>
-                <button
-                  onClick={() => setIsAddEventOpen(!isAddEventOpen)}
-                  className="px-4 py-2 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-tactile-sm shrink-0"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>{isAddEventOpen ? 'Cancel' : 'Create New Event'}</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  {events.length > 0 && (
+                    <button
+                      onClick={() => deleteAllCampusEvents()}
+                      className="px-3.5 py-2 rounded-full bg-white hover:bg-red-50 text-red-700 border border-red-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete All Events</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setIsAddEventOpen(!isAddEventOpen)}
+                    className="px-4 py-2 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-tactile-sm"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    <span>{isAddEventOpen ? 'Cancel' : 'Create New Event'}</span>
+                  </button>
+                </div>
               </div>
 
               {/* Add New Event Form Modal / Inline Box */}
@@ -473,7 +484,16 @@ export const DeveloperConsoleModal: React.FC = () => {
                   </span>
                 </div>
 
-                {events.map((ev) => {
+                {events.length === 0 ? (
+                  <div className="p-6 text-center rounded-2xl bg-white border border-[#E2DEC2]">
+                    <Megaphone className="w-6 h-6 text-[#707974] mx-auto mb-2 opacity-60" />
+                    <p className="text-xs font-bold text-[#14261C]">No saved events or campaigns</p>
+                    <p className="text-[11px] text-[#707974] mt-0.5">
+                      Use &quot;Create New Event&quot; above if you want to publish a new campaign.
+                    </p>
+                  </div>
+                ) : (
+                  events.map((ev) => {
                   const isLive =
                     ev.status === 'active' ||
                     (ev.isPublished && ev.status !== 'ended') ||
@@ -568,7 +588,8 @@ export const DeveloperConsoleModal: React.FC = () => {
                       </div>
                     </div>
                   );
-                })}
+                })
+                )}
               </div>
             </div>
           )}
@@ -1160,9 +1181,9 @@ export const DeveloperConsoleModal: React.FC = () => {
                   </div>
                   <p className="text-[11px] text-[#2D3E35] ml-7">
                     <strong>GB-1111</strong> is the only QR code allowed for repeat cashier scans—scanning{' '}
-                    <strong>GB-1111</strong> awards <strong>+50 Eco Points</strong> every time. Individual
-                    bag QRs (<strong>GB-0001</strong> to <strong>GB-0200</strong>) lock to the student&apos;s
-                    account after their first scan and cannot be scanned again until reported as missing or returned.
+                    <strong>GB-1111</strong> awards <strong>+50 Eco Points</strong> every time without adding a new
+                    bag to Bags Saved. Individual bag QRs (<strong>GB-0001</strong> to <strong>GB-0200</strong>) lock
+                    to the student&apos;s account after their first scan and count toward Bags Saved.
                   </p>
                 </div>
 
@@ -1183,17 +1204,6 @@ export const DeveloperConsoleModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Reset Data Button */}
-              <div className="pt-2 flex items-center justify-between">
-                <span className="text-[11px] text-[#707974]">Reset local caches?</span>
-                <button
-                  onClick={resetData}
-                  className="px-4 py-2 rounded-full bg-[#FAF9F5] border border-[#E2DEC2] text-[#14261C] hover:bg-[#def3e3] text-xs font-bold flex items-center gap-1.5 transition-colors"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Reset Test State</span>
-                </button>
-              </div>
             </div>
           )}
         </div>

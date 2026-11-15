@@ -127,7 +127,7 @@ export const HomeView: React.FC = () => {
             <div>
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl sm:text-4xl font-extrabold text-[#186049] tracking-tight">
-                  {user.bagsSavedTotal}
+                  {activeBags.length}
                 </span>
                 <span className="text-xs font-bold text-[#2D3E35]">bags saved</span>
               </div>
@@ -135,11 +135,11 @@ export const HomeView: React.FC = () => {
                 <div className="flex-1 bg-[#FAF9F5] h-2 rounded-full overflow-hidden border border-[#E2DEC2]">
                   <div
                     className="bg-[#4A943E] h-full rounded-full transition-all duration-700"
-                    style={{ width: `${Math.min(100, (user.bagsSavedTotal / 50) * 100)}%` }}
+                    style={{ width: `${Math.min(100, (activeBags.length / 50) * 100)}%` }}
                   />
                 </div>
                 <span className="text-[11px] font-bold text-[#186049]">
-                  {Math.max(0, 50 - user.bagsSavedTotal)} to Next Tier
+                  {Math.max(0, 50 - activeBags.length)} to Next Tier
                 </span>
               </div>
             </div>
@@ -168,7 +168,9 @@ export const HomeView: React.FC = () => {
                 {stampedCount}
               </div>
               <span className="text-xs font-semibold text-[#14261C]">
-                {10 - stampedCount} more stamps until next free perk!
+                {stampedCount >= 5
+                  ? 'Stamp card completed! (5/5 collected)'
+                  : `${5 - stampedCount} more stamp${5 - stampedCount === 1 ? '' : 's'} to complete your 5-stamp card`}
               </span>
             </div>
             <span className="text-xs font-bold text-[#186049] flex items-center">
@@ -286,32 +288,21 @@ export const HomeView: React.FC = () => {
         )}
       </div>
 
-      {/* Quick Action Grid */}
+      {/* Quick Action */}
       <div>
         <h2 className="text-lg font-bold text-[#14261C] tracking-tight mb-3">Quick Actions</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={handleBorrowDirect}
-            className="p-4 rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] hover:border-[#186049] text-left shadow-tactile-sm hover:shadow-tactile-md transition-all group"
-          >
-            <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-              <PlusCircle className="w-5 h-5 text-[#186049]" />
-            </div>
+        <button
+          onClick={handleBorrowDirect}
+          className="w-full p-4 rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] hover:border-[#186049] text-left shadow-tactile-sm hover:shadow-tactile-md transition-all group flex items-center gap-3.5"
+        >
+          <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center group-hover:scale-110 transition-transform shrink-0">
+            <PlusCircle className="w-5 h-5 text-[#186049]" />
+          </div>
+          <div>
             <span className="block text-sm font-bold text-[#14261C]">Scan Cashier QR</span>
-            <span className="text-[11px] text-[#2D3E35]">Earn +50 Eco Points</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('stations')}
-            className="p-4 rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] hover:border-[#186049] text-left shadow-tactile-sm hover:shadow-tactile-md transition-all group"
-          >
-            <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-              <MapPin className="w-5 h-5 text-[#186049]" />
-            </div>
-            <span className="block text-sm font-bold text-[#14261C]">Find Stations</span>
-            <span className="text-[11px] text-[#2D3E35]">6 locations on campus</span>
-          </button>
-        </div>
+            <span className="text-[11px] text-[#2D3E35]">Earn +50 Eco Points &amp; 1 Gold Stamp</span>
+          </div>
+        </button>
       </div>
 
       {/* Campus Wide Pulse / Collective Milestone */}

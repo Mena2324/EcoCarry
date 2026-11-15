@@ -3,7 +3,6 @@ import { GreenBagProvider, useGreenBag } from './context/GreenBagContext';
 import { Header } from './components/Header';
 import { Navigation } from './components/Navigation';
 import { HomeView } from './components/HomeView';
-import { StationsView } from './components/StationsView';
 import { RewardsView } from './components/RewardsView';
 import { CommunityView } from './components/CommunityView';
 import { ScannerModal } from './components/ScannerModal';
@@ -55,7 +54,6 @@ const MainContent: React.FC = () => {
             {/* Dynamic Tab Views */}
             <main className="px-4 pt-2">
               {activeTab === 'home' && <HomeView />}
-              {activeTab === 'stations' && <StationsView />}
               {activeTab === 'rewards' && <RewardsView />}
               {activeTab === 'community' && <CommunityView />}
             </main>

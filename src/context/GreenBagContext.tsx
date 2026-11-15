@@ -68,8 +68,8 @@ interface GreenBagContextType {
   stampSlots: StampSlot[];
   activities: ActivityLog[];
   userVouchers: RewardVoucher[];
-  activeTab: 'home' | 'stations' | 'rewards' | 'community';
-  setActiveTab: (tab: 'home' | 'stations' | 'rewards' | 'community') => void;
+  activeTab: 'home' | 'rewards' | 'community';
+  setActiveTab: (tab: 'home' | 'rewards' | 'community') => void;
   isScannerOpen: boolean;
   setIsScannerOpen: (open: boolean) => void;
   scannerMode: 'borrow' | 'return';
@@ -111,6 +111,7 @@ interface GreenBagContextType {
   publishEventNow: (eventId: string) => Promise<boolean>;
   toggleEventStatus: (eventId: string, newStatus: CampusEcoEvent['status'], isPublished: boolean) => Promise<boolean>;
   deleteCampusEvent: (eventId: string) => Promise<boolean>;
+  deleteAllCampusEvents: () => Promise<boolean>;
   toastMessage: { text: string; type: 'success' | 'info' | 'warning' } | null;
   showToast: (text: string, type?: 'success' | 'info' | 'warning') => void;
   borrowBag: (stationId: string, bagId: string, scannedQrToken?: string) => Promise<boolean>;
@@ -118,7 +119,6 @@ interface GreenBagContextType {
   reportBagAsMissing: (bagId: string, reason?: string) => Promise<boolean>;
   seedAll200BagsToFirestore: () => Promise<void>;
   redeemReward: (rewardId: string) => Promise<boolean>;
-  resetData: () => void;
 }
 
 const GreenBagContext = createContext<GreenBagContextType | undefined>(undefined);
@@ -170,9 +170,9 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [rewards, setRewards] = useState<Reward[]>(INITIAL_REWARDS);
   const [badges, setBadges] = useState<EcoBadge[]>(INITIAL_BADGES);
 
-  // Stamps & Vouchers
+  // Stamps & Vouchers (5 stamps per loyalty card)
   const [stampSlots, setStampSlots] = useState<StampSlot[]>(() =>
-    Array.from({ length: 10 }, (_, i) => ({
+    Array.from({ length: 5 }, (_, i) => ({
       index: i + 1,
       isStamped: false,
     }))
@@ -202,7 +202,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
   // UI Navigation & Modals
-  const [activeTab, setActiveTab] = useState<'home' | 'stations' | 'rewards' | 'community'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'rewards' | 'community'>('home');
   const [isScannerOpen, setIsScannerOpen] = useState<boolean>(false);
   const [scannerMode, setScannerMode] = useState<'borrow' | 'return'>('borrow');
   const [preselectedBagIdForReturn, setPreselectedBagIdForReturn] = useState<string | null>(null);
@@ -324,35 +324,15 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     );
 
-    // Bootstrap and listen to campus eco events (/events)
-    const initEvents = async () => {
-      try {
-        const eventsCol = collection(db, 'events');
-        const snap = await getDocs(eventsCol);
-        if (snap.empty) {
-          for (const ev of INITIAL_CAMPUS_EVENTS) {
-            await setDoc(doc(db, 'events', ev.id), {
-              ...ev,
-              createdAt: serverTimestamp(),
-            });
-          }
-        }
-      } catch (err) {
-        console.warn('Could not bootstrap events collection in Firestore:', err);
-      }
-    };
-    initEvents();
-
+    // Real-time listener for campus eco events (/events) — no pre-saved default events
     const unsubEvents = onSnapshot(
       collection(db, 'events'),
       (snapshot) => {
-        if (!snapshot.empty) {
-          const liveEvents: CampusEcoEvent[] = snapshot.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<CampusEcoEvent, 'id'>),
-          }));
-          setEvents(liveEvents);
-        }
+        const liveEvents: CampusEcoEvent[] = snapshot.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<CampusEcoEvent, 'id'>),
+        }));
+        setEvents(liveEvents);
       },
       (error) => {
         handleFirestoreError(error, OperationType.LIST, 'events');
@@ -487,27 +467,25 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         );
 
-        // Real-time listener for stamps
+        // Real-time listener for stamps (5-stamp loyalty card)
         const stampsColRef = collection(db, 'users', fbUser.uid, 'stamps');
         const unsubStamps = onSnapshot(stampsColRef, (snapshot) => {
-          if (!snapshot.empty) {
-            const stampMap: Record<number, StampSlot> = {};
-            snapshot.docs.forEach((docSnap) => {
-              const data = docSnap.data() as StampSlot;
-              stampMap[data.index] = data;
-            });
-            setStampSlots(
-              Array.from({ length: 10 }, (_, i) => {
-                const idx = i + 1;
-                return (
-                  stampMap[idx] || {
-                    index: idx,
-                    isStamped: false,
-                  }
-                );
-              })
-            );
-          }
+          const stampMap: Record<number, StampSlot> = {};
+          snapshot.docs.forEach((docSnap) => {
+            const data = docSnap.data() as StampSlot;
+            stampMap[data.index] = data;
+          });
+          setStampSlots(
+            Array.from({ length: 5 }, (_, i) => {
+              const idx = i + 1;
+              return (
+                stampMap[idx] || {
+                  index: idx,
+                  isStamped: false,
+                }
+              );
+            })
+          );
         });
 
         return () => {
@@ -539,21 +517,24 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       showToast(`Welcome, ${fbUser.displayName || fbUser.email}! Verified with Firebase.`, 'success');
     } catch (err: any) {
       console.error('Google sign-in error:', err);
-      const code = err?.code || '';
+      const code = err?.code || 'unknown';
       const host = typeof window !== 'undefined' ? window.location.hostname : '';
-      let msg = err?.message || 'Google sign-in was interrupted. Please try again.';
+      let msg = `Google sign-in failed (${code}). Please try again or use Email & Password below.`;
 
       if (code === 'auth/unauthorized-domain') {
-        msg = `Domain "${host}" is not yet in Firebase Authorized Domains. Ask the app admin to add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, or sign in with Email & Password below.`;
+        msg = `Domain "${host}" is not yet in Firebase Authorized Domains. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, or sign in with Email & Password below.`;
       } else if (code === 'auth/popup-blocked') {
-        msg = 'Google sign-in popup was blocked by your browser. Please allow popups for this site or use Email & Password below.';
+        msg = 'Google sign-in popup was blocked by your browser (common inside in-app browsers like WhatsApp). Open this link directly in Safari/Chrome, or sign in with Email & Password below.';
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        msg = 'Google sign-in popup was closed before finishing. Please try again or use Email & Password.';
+        msg = 'Google sign-in was cancelled before finishing. Please try again or use Email & Password below.';
       } else if (code === 'auth/operation-not-allowed') {
-        msg = 'Google Sign-In is not enabled in Firebase Authentication → Sign-in method. Please enable Google provider or use Email & Password.';
+        msg = 'Google Sign-In is not enabled in Firebase Authentication → Sign-in method.';
+      } else if (code === 'auth/account-exists-with-different-credential') {
+        msg = 'This email is already registered with Email & Password. Please sign in with your email and password below.';
+      } else if (code === 'auth/network-request-failed') {
+        msg = 'Network error reaching Firebase Auth. Please check your connection and try again.';
       }
 
-      showToast(msg, 'warning');
       throw new Error(msg);
     }
   };
@@ -567,13 +548,23 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       showToast(`Welcome back, ${fbUser.displayName || fbUser.email}!`, 'success');
     } catch (err: any) {
       console.error('Email sign-in error:', err);
-      let msg = 'Failed to sign in. Please verify your credentials.';
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
-        msg = 'Invalid email or password. Please try again.';
-      } else if (err.code === 'auth/invalid-email') {
-        msg = 'Please enter a valid university email address.';
+      const code = err?.code || 'unknown';
+      let msg = `Failed to sign in (${code}). Please verify your credentials.`;
+      if (
+        code === 'auth/user-not-found' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/invalid-credential'
+      ) {
+        msg = 'Incorrect email or password. Please double-check or tap "Forgot Password?" to reset it.';
+      } else if (code === 'auth/invalid-email') {
+        msg = 'Please enter a valid email address.';
+      } else if (code === 'auth/too-many-requests') {
+        msg = 'Too many failed sign-in attempts. Please wait a few minutes or tap "Forgot Password?" to reset.';
+      } else if (code === 'auth/network-request-failed') {
+        msg = 'Network error reaching Firebase. Check your internet connection and retry.';
+      } else if (code === 'auth/user-disabled') {
+        msg = 'This account has been disabled by an administrator.';
       }
-      showToast(msg, 'warning');
       throw new Error(msg);
     }
   };
@@ -833,12 +824,15 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           });
         }
 
-        // 3. Award +50 Eco Points, +1 bag saved, and CO2 offset
+        // 3. Award +50 Eco Points; ONLY increment bagsSavedTotal & campus bag counter when linking a physical bag (GB-0001..GB-0200)
+        const bagIncrement = isCashierRepeatQr ? 0 : 1;
+        const co2Increment = isCashierRepeatQr ? 0 : 0.05;
+
         if (userDoc.exists()) {
           transaction.update(userDocRef, {
             points: currentPoints + 50,
-            bagsSavedTotal: currentBags + 1,
-            co2SavedKg: Number((currentCo2 + 0.05).toFixed(2)),
+            bagsSavedTotal: currentBags + bagIncrement,
+            co2SavedKg: Number((currentCo2 + co2Increment).toFixed(2)),
             activeStreak: increment(1),
             updatedAt: serverTimestamp(),
           });
@@ -850,26 +844,28 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             tier: user.tier,
             points: 50,
             activeStreak: 1,
-            bagsSavedTotal: 1,
-            co2SavedKg: 0.05,
+            bagsSavedTotal: bagIncrement,
+            co2SavedKg: co2Increment,
             email: firebaseUser.email || '',
             memberSince: user.memberSince,
             updatedAt: serverTimestamp(),
           });
         }
 
-        // 4. Update campus collective milestone totals
-        transaction.set(
-          campusDocRef,
-          {
-            totalBagsEliminated: increment(1),
-            co2AvoidedKg: increment(0.05),
-            treesEquivalent: increment(1),
-            monthlyGoal: 180000,
-            lastCalculatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
+        // 4. Update campus collective milestone totals only when a new physical bag is signed in
+        if (!isCashierRepeatQr) {
+          transaction.set(
+            campusDocRef,
+            {
+              totalBagsEliminated: increment(1),
+              co2AvoidedKg: increment(0.05),
+              treesEquivalent: increment(1),
+              monthlyGoal: 180000,
+              lastCalculatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
 
         // 5. Log cashier scan activity with server timestamp
         transaction.set(actDocRef, {
@@ -884,8 +880,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       });
 
-      // Award stamp slot if passport has remaining unstamped slots
-      const firstUnstamped = stampSlots.findIndex((s) => !s.isStamped);
+      // Award stamp slot if passport has remaining unstamped slots (max 5 stamps)
+      const firstUnstamped = stampSlots.slice(0, 5).findIndex((s) => !s.isStamped);
       if (firstUnstamped !== -1) {
         const stampIndex = firstUnstamped + 1;
         await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${stampIndex}`), {
@@ -1160,7 +1156,6 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         targetRef,
         {
           points: increment(amount),
-          bagsSavedTotal: increment(1),
           updatedAt: serverTimestamp(),
         },
         { merge: true }
@@ -1324,6 +1319,59 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  const deleteAllCampusEvents = async (): Promise<boolean> => {
+    if (!isCurrentUserAdmin) return false;
+    try {
+      const snap = await getDocs(collection(db, 'events'));
+      for (const docSnap of snap.docs) {
+        await deleteDoc(docSnap.ref);
+      }
+      setEvents([]);
+      showToast('All saved events deleted from Firestore.', 'info');
+      return true;
+    } catch (err) {
+      console.error('Failed to delete all events:', err);
+      showToast('Failed to delete saved events.', 'warning');
+      return false;
+    }
+  };
+
+  // Auto-remove legacy/pre-saved Firestore events created prior to this cleanup when admin signs in
+  useEffect(() => {
+    if (!isCurrentUserAdmin) return;
+    const legacyIds = new Set([
+      'evt-earth-day-2026',
+      'evt-exam-blitz-2026',
+      'evt-world-env-2026',
+    ]);
+    const cutoffMs = Date.parse('2026-11-15T22:20:00.000Z');
+
+    const cleanupLegacySavedEvents = async () => {
+      try {
+        const snap = await getDocs(collection(db, 'events'));
+        for (const docSnap of snap.docs) {
+          const data = docSnap.data();
+          let createdMs: number | null = null;
+          if (typeof data.createdAt === 'string') {
+            const parsed = Date.parse(data.createdAt);
+            if (!Number.isNaN(parsed)) createdMs = parsed;
+          } else if (data.createdAt && typeof data.createdAt.toMillis === 'function') {
+            createdMs = data.createdAt.toMillis();
+          } else if (data.serverCreatedAt && typeof data.serverCreatedAt.toMillis === 'function') {
+            createdMs = data.serverCreatedAt.toMillis();
+          }
+          if (legacyIds.has(docSnap.id) || (createdMs !== null && createdMs < cutoffMs)) {
+            await deleteDoc(docSnap.ref);
+          }
+        }
+      } catch (err) {
+        console.warn('Could not clean up legacy saved events:', err);
+      }
+    };
+
+    cleanupLegacySavedEvents();
+  }, [isCurrentUserAdmin]);
+
   // Developer Live User Data Collection for Academic & ESG Reports
   const fetchAllUsersForReport = async (): Promise<DevAccount[]> => {
     if (!isCurrentUserAdmin) return devAccounts;
@@ -1471,15 +1519,6 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast(`Exported Comprehensive ESG Dataset as ${format.toUpperCase()}`, 'success');
   };
 
-  const resetData = () => {
-    localStorage.clear();
-    setUser(INITIAL_USER);
-    setActiveBags([]);
-    setActivities([]);
-    setUserVouchers([]);
-    showToast('Local metrics reset to zero.', 'info');
-  };
-
   return (
     <GreenBagContext.Provider
       value={{
@@ -1531,6 +1570,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         publishEventNow,
         toggleEventStatus,
         deleteCampusEvent,
+        deleteAllCampusEvents,
         isAuthenticated,
         loginWithGoogle,
         loginWithEmailPassword,
@@ -1546,7 +1586,6 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         reportBagAsMissing,
         seedAll200BagsToFirestore,
         redeemReward,
-        resetData,
       }}
     >
       {children}

@@ -408,52 +408,6 @@ export const INITIAL_DEV_ACCOUNTS: DevAccount[] = [
   },
 ];
 
-export const INITIAL_CAMPUS_EVENTS: CampusEcoEvent[] = [
-  {
-    id: 'evt-earth-day-2026',
-    title: 'Earth Day Campus Zero-Plastic Week',
-    description: 'Borrow and return any reusable tote or pouch across APU to earn 2x bonus points! Help our university reach 10,000 plastic-free meals this week.',
-    badgeText: '2X ECO POINTS',
-    location: 'All 6 APU Eco Kiosks',
-    bonusPoints: 100,
-    multiplier: 2,
-    status: 'active',
-    scheduledStart: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    scheduledEnd: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
-    isPublished: true,
-    createdAt: new Date().toISOString(),
-    createdBy: 'menazaki012@gmail.com',
-  },
-  {
-    id: 'evt-exam-blitz-2026',
-    title: 'Exam Season Eco-Refill Blitz',
-    description: 'Thermal pouches returned clean at SAC Lobby or Central Cafeteria receive instant +75 bonus points and expedited UV-C certification.',
-    badgeText: '+75 BONUS PTS',
-    location: 'Central Cafeteria & SAC Lobby',
-    bonusPoints: 75,
-    multiplier: 1,
-    status: 'scheduled',
-    scheduledStart: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-    scheduledEnd: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString(),
-    isPublished: false,
-    createdAt: new Date().toISOString(),
-    createdBy: 'menazaki012@gmail.com',
-  },
-  {
-    id: 'evt-world-env-2026',
-    title: 'World Environment Day Inter-Faculty Diversion Trophy',
-    description: 'Compete for the annual APU Green Cup! Faculty with highest reusable bag returns earns 50 trees planted in their faculty name.',
-    badgeText: 'ANNUAL TROPHY',
-    location: 'Campus Wide',
-    bonusPoints: 150,
-    multiplier: 2,
-    status: 'draft',
-    scheduledStart: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
-    scheduledEnd: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString(),
-    isPublished: false,
-    createdAt: new Date().toISOString(),
-    createdBy: 'menazaki012@gmail.com',
-  },
-];
+export const INITIAL_CAMPUS_EVENTS: CampusEcoEvent[] = [];
 
 

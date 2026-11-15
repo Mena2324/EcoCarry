@@ -2,52 +2,22 @@ import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useGreenBag } from '../context/GreenBagContext';
 import {
-  Ticket,
   Sparkles,
   Check,
-  Coffee,
-  BookOpen,
-  Utensils,
   Award,
-  QrCode,
   X,
-  ExternalLink,
-  ShieldCheck,
   CheckCircle2,
-  Calendar,
   Clock,
   Tag,
 } from 'lucide-react';
-import { Reward, RewardVoucher } from '../types/greenbag';
+import { RewardVoucher } from '../types/greenbag';
 
 export const RewardsView: React.FC = () => {
-  const { stampSlots, rewards, redeemReward, user, userVouchers } = useGreenBag();
+  const { stampSlots, user, userVouchers } = useGreenBag();
   const [selectedVoucherForModal, setSelectedVoucherForModal] = useState<RewardVoucher | null>(null);
-  const [isRedeemingId, setIsRedeemingId] = useState<string | null>(null);
 
-  const stampedCount = stampSlots.filter((s) => s.isStamped).length;
-
-  const renderRewardIcon = (iconName: string) => {
-    switch (iconName) {
-      case 'Coffee':
-        return <Coffee className="w-5 h-5 text-[#D98327]" />;
-      case 'BookOpen':
-        return <BookOpen className="w-5 h-5 text-[#186049]" />;
-      case 'Utensils':
-        return <Utensils className="w-5 h-5 text-[#D98327]" />;
-      default:
-        return <Sparkles className="w-5 h-5 text-[#4A943E]" />;
-    }
-  };
-
-  const handleRedeemClick = async (rewardId: string) => {
-    setIsRedeemingId(rewardId);
-    try {
-      await redeemReward(rewardId);
-    } finally {
-      setIsRedeemingId(null);
-    }
-  };
+  const visibleStamps = stampSlots.slice(0, 5);
+  const stampedCount = visibleStamps.filter((s) => s.isStamped).length;
 
   return (
     <div className="space-y-6 pb-28 pt-2">
@@ -55,10 +25,10 @@ export const RewardsView: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <span className="text-xs font-bold text-[#2D3E35] uppercase tracking-wider">
-            Green Rewards
+            Green Loyalty
           </span>
           <h1 className="text-2xl font-extrabold text-[#14261C] tracking-tight">
-            Perks & Stamp Card
+            Loyalty Stamp Card
           </h1>
         </div>
         <div className="flex items-center gap-1.5 bg-[#ECE8AF] border border-[#E2DEC2] px-3 py-1.5 rounded-full text-xs font-bold text-[#186049] shadow-tactile-sm">
@@ -67,7 +37,7 @@ export const RewardsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Featured Stamp Card */}
+      {/* Featured 5-Stamp Card */}
       <div className="relative rounded-[22px] bg-[#ECE8AF] border border-[#E2DEC2] p-5 shadow-tactile-md overflow-hidden">
         <div className="absolute top-0 right-10 w-6 h-3 bg-[#FAF9F5] rounded-b-full border-b border-x border-[#E2DEC2]" />
 
@@ -78,7 +48,7 @@ export const RewardsView: React.FC = () => {
                 APU Loyalty Card
               </span>
               <span className="text-xs font-bold text-[#186049]">
-                {stampedCount} of 10 Collected
+                {stampedCount} of 5 Collected
               </span>
             </div>
             <h2 className="text-lg font-extrabold text-[#14261C] mt-1 tracking-tight">
@@ -93,9 +63,9 @@ export const RewardsView: React.FC = () => {
           </div>
         </div>
 
-        {/* 10 Stamp Slots Grid */}
+        {/* 5 Stamp Slots Grid */}
         <div className="grid grid-cols-5 gap-2.5 my-4">
-          {stampSlots.map((slot) => (
+          {visibleStamps.map((slot) => (
             <div
               key={slot.index}
               className={`aspect-square rounded-2xl flex flex-col items-center justify-center p-1 relative transition-all ${
@@ -123,12 +93,12 @@ export const RewardsView: React.FC = () => {
         {/* Progress Footer */}
         <div className="pt-2 border-t border-[#E2DEC2] flex items-center justify-between text-xs">
           <span className="text-[#2D3E35] font-semibold">
-            {stampedCount === 10
-              ? '🎉 Card completed! Unlock premium perks below.'
-              : `${10 - stampedCount} cashier scans to complete full card`}
+            {stampedCount >= 5
+              ? '🎉 Card completed! All 5 stamps collected.'
+              : `${5 - stampedCount} cashier scan${5 - stampedCount === 1 ? '' : 's'} to complete full card`}
           </span>
           <span className="text-[11px] font-bold text-[#186049]">
-            {Math.round((stampedCount / 10) * 100)}%
+            {Math.min(100, Math.round((stampedCount / 5) * 100))}%
           </span>
         </div>
       </div>
@@ -181,82 +151,6 @@ export const RewardsView: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* Partner Perks Catalog */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-bold text-[#14261C] tracking-tight">
-            Redeem Campus Perks
-          </h2>
-          <span className="text-xs text-[#707974] font-medium">Cost in Points</span>
-        </div>
-
-        <div className="space-y-3">
-          {rewards.map((reward) => {
-            const pointsCost = reward.stampsRequired * 25; // 25 points per stamp equivalent (e.g. 50, 100, 150 pts)
-            const canRedeem = user.points >= pointsCost;
-            const isRedeeming = isRedeemingId === reward.id;
-
-            return (
-              <div
-                key={reward.id}
-                className="rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] p-4 shadow-tactile-sm transition-all hover:shadow-tactile-md"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-[#def3e3] border border-[#E2DEC2] flex items-center justify-center shrink-0">
-                    {renderRewardIcon(reward.iconName)}
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#186049] bg-[#def3e3] px-2 py-0.5 rounded-full">
-                        {reward.category}
-                      </span>
-                      <span className="text-xs font-bold text-[#D98327]">
-                        {pointsCost} Eco Points
-                      </span>
-                    </div>
-                    <h3 className="text-base font-extrabold text-[#14261C] mt-1">
-                      {reward.title}
-                    </h3>
-                    <p className="text-xs text-[#2D3E35] mt-0.5">{reward.description}</p>
-                    <span className="text-[11px] font-medium text-[#707974] block mt-1">
-                      Partner: {reward.vendor}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Perforated separator */}
-                <div className="my-3 border-t-2 border-dashed border-[#E2DEC2] relative">
-                  <div className="absolute -left-6 -top-2 w-4 h-4 rounded-full bg-[#FAF9F5] border-r border-[#E2DEC2]" />
-                  <div className="absolute -right-6 -top-2 w-4 h-4 rounded-full bg-[#FAF9F5] border-l border-[#E2DEC2]" />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-extrabold text-[#186049]">
-                    {reward.discountText}
-                  </span>
-
-                  <button
-                    onClick={() => handleRedeemClick(reward.id)}
-                    disabled={!canRedeem || isRedeeming}
-                    className="px-4 py-2 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 shadow-tactile-sm transition-all"
-                  >
-                    {isRedeeming ? (
-                      <span>Issuing Code...</span>
-                    ) : canRedeem ? (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5 text-[#93d8bb]" /> Redeem Code
-                      </>
-                    ) : (
-                      `Need ${pointsCost - user.points} more pts`
-                    )}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
 
       {/* Active Voucher Modal Sheet */}
       {selectedVoucherForModal && (
@@ -313,7 +207,7 @@ export const RewardsView: React.FC = () => {
                 onClick={() => setSelectedVoucherForModal(null)}
                 className="w-full py-3.5 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold transition-all shadow-tactile-sm"
               >
-                Done / Back to Perks
+                Done / Back to Stamps
               </button>
             </div>
           </div>

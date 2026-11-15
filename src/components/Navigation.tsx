@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGreenBag } from '../context/GreenBagContext';
-import { Home, MapPin, Scan, Ticket, Users } from 'lucide-react';
+import { Home, Scan, Ticket, Users } from 'lucide-react';
 
 export const Navigation: React.FC = () => {
   const { activeTab, setActiveTab, setIsScannerOpen, setScannerMode, setPreselectedBagIdForReturn } = useGreenBag();
@@ -14,11 +14,11 @@ export const Navigation: React.FC = () => {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F5]/95 backdrop-blur-md border-t border-[#E2DEC2] pb-safe pt-1">
       <div className="max-w-md mx-auto px-4 relative flex items-center justify-between h-18">
-        {/* Left Side: Home & Stations */}
-        <div className="flex items-center justify-around flex-1 pr-6">
+        {/* Left Side: Home */}
+        <div className="flex items-center justify-center flex-1 pr-10">
           <button
             onClick={() => setActiveTab('home')}
-            className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all ${
+            className={`flex flex-col items-center justify-center py-1 px-4 rounded-xl transition-all ${
               activeTab === 'home'
                 ? 'text-[#186049] font-bold scale-105'
                 : 'text-[#707974] hover:text-[#14261C] font-medium'
@@ -28,20 +28,6 @@ export const Navigation: React.FC = () => {
               <Home className="w-5 h-5" />
             </div>
             <span className="text-[11px] mt-0.5 tracking-tight">Home</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('stations')}
-            className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all ${
-              activeTab === 'stations'
-                ? 'text-[#186049] font-bold scale-105'
-                : 'text-[#707974] hover:text-[#14261C] font-medium'
-            }`}
-          >
-            <div className={`p-1.5 rounded-full ${activeTab === 'stations' ? 'bg-[#def3e3]' : ''}`}>
-              <MapPin className="w-5 h-5" />
-            </div>
-            <span className="text-[11px] mt-0.5 tracking-tight">Stations</span>
           </button>
         </div>
 
@@ -62,8 +48,8 @@ export const Navigation: React.FC = () => {
           </span>
         </div>
 
-        {/* Right Side: Rewards & Community */}
-        <div className="flex items-center justify-around flex-1 pl-6">
+        {/* Right Side: Stamps & Pulse */}
+        <div className="flex items-center justify-around flex-1 pl-10">
           <button
             onClick={() => setActiveTab('rewards')}
             className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all ${
@@ -75,7 +61,7 @@ export const Navigation: React.FC = () => {
             <div className={`p-1.5 rounded-full ${activeTab === 'rewards' ? 'bg-[#def3e3]' : ''}`}>
               <Ticket className="w-5 h-5" />
             </div>
-            <span className="text-[11px] mt-0.5 tracking-tight">Perks</span>
+            <span className="text-[11px] mt-0.5 tracking-tight">Stamps</span>
           </button>
 
           <button

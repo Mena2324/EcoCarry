@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGreenBag } from '../context/GreenBagContext';
-import { Leaf, QrCode, Sparkles, RefreshCw, Smartphone, Monitor, LogOut, Database, Shield } from 'lucide-react';
+import { Leaf, QrCode, Sparkles, Smartphone, Monitor, LogOut, Database, Shield } from 'lucide-react';
 
 interface HeaderProps {
   isMobileFrame: boolean;
@@ -11,7 +11,6 @@ export const Header: React.FC<HeaderProps> = ({ isMobileFrame, setIsMobileFrame 
   const {
     user,
     setIsStudentPassOpen,
-    resetData,
     logout,
     setIsDevConsoleOpen,
     isCurrentUserAdmin,
@@ -51,15 +50,6 @@ export const Header: React.FC<HeaderProps> = ({ isMobileFrame, setIsMobileFrame 
           >
             {isMobileFrame ? <Monitor className="w-3.5 h-3.5 text-[#186049]" /> : <Smartphone className="w-3.5 h-3.5 text-[#186049]" />}
             <span className="font-semibold text-[11px]">{isMobileFrame ? 'Full View' : 'Phone Frame'}</span>
-          </button>
-
-          {/* Quick Demo Reset */}
-          <button
-            onClick={resetData}
-            title="Reset demo data"
-            className="p-2 rounded-full text-[#2D3E35] hover:text-[#186049] hover:bg-[#def3e3] transition-colors"
-          >
-            <RefreshCw className="w-4 h-4" />
           </button>
 
           {/* Privacy Policy */}
