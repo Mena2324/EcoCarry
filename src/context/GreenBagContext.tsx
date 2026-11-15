@@ -80,6 +80,8 @@ interface GreenBagContextType {
   setSelectedStationForBorrow: (id: string | null) => void;
   isStudentPassOpen: boolean;
   setIsStudentPassOpen: (open: boolean) => void;
+  isCashierDiscountOpen: boolean;
+  setIsCashierDiscountOpen: (open: boolean) => void;
   selectedBagDetails: ActiveBag | null;
   setSelectedBagDetails: (bag: ActiveBag | null) => void;
   selectedStationModal: Station | null;
@@ -100,11 +102,13 @@ interface GreenBagContextType {
   isDevConsoleOpen: boolean;
   setIsDevConsoleOpen: (open: boolean) => void;
   devAccounts: DevAccount[];
-  adminAwardPoints: (studentId: string, amount: number) => void;
+  adminAwardPoints: (studentId: string, amount: number) => Promise<void>;
+  adminDeductPointsForDiscount: (studentId: string, amount: number, discountLabel?: string) => Promise<boolean>;
   adminResolveBag: (bagNumber: string) => void;
   exportAllData: (format: 'json' | 'csv') => void;
   exportComprehensiveUserReport: (format: 'json' | 'csv') => Promise<void>;
   fetchAllUsersForReport: () => Promise<DevAccount[]>;
+  fetchStudentAccountByQrOrId: (qrOrIdentifier: string) => Promise<DevAccount | null>;
   events: CampusEcoEvent[];
   activeEvents: CampusEcoEvent[];
   createCampusEvent: (eventData: Omit<CampusEcoEvent, 'id' | 'createdAt' | 'createdBy'>) => Promise<boolean>;
@@ -119,6 +123,7 @@ interface GreenBagContextType {
   reportBagAsMissing: (bagId: string, reason?: string) => Promise<boolean>;
   seedAll200BagsToFirestore: () => Promise<void>;
   redeemReward: (rewardId: string) => Promise<boolean>;
+  usePointsForCashierDiscount: (amount: number, discountLabel?: string) => Promise<boolean>;
 }
 
 const GreenBagContext = createContext<GreenBagContextType | undefined>(undefined);
@@ -208,6 +213,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [preselectedBagIdForReturn, setPreselectedBagIdForReturn] = useState<string | null>(null);
   const [selectedStationForBorrow, setSelectedStationForBorrow] = useState<string | null>(null);
   const [isStudentPassOpen, setIsStudentPassOpen] = useState<boolean>(false);
+  const [isCashierDiscountOpen, setIsCashierDiscountOpen] = useState<boolean>(false);
   const [selectedBagDetails, setSelectedBagDetails] = useState<ActiveBag | null>(null);
   const [selectedStationModal, setSelectedStationModal] = useState<Station | null>(null);
   const [isPrivacyNoticeOpen, setIsPrivacyNoticeOpen] = useState<boolean>(false);
@@ -435,15 +441,26 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         );
 
-        // Real-time listener for user activities (/users/{uid}/activities)
+        // Real-time listener for user activities (/users/{uid}/activities) sorted newest first
         const actColRef = collection(db, 'users', fbUser.uid, 'activities');
         const unsubAct = onSnapshot(
           actColRef,
           (snapshot) => {
-            const liveAct: ActivityLog[] = snapshot.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<ActivityLog, 'id'>),
-            }));
+            const liveAct: ActivityLog[] = snapshot.docs
+              .map((d) => {
+                const raw = d.data() as any;
+                const tsMillis =
+                  raw.timeServer && typeof raw.timeServer.toMillis === 'function'
+                    ? raw.timeServer.toMillis()
+                    : 0;
+                return {
+                  id: d.id,
+                  ...(raw as Omit<ActivityLog, 'id'>),
+                  _tsMillis: tsMillis,
+                };
+              })
+              .sort((a, b) => b._tsMillis - a._tsMillis)
+              .map(({ _tsMillis, ...rest }) => rest);
             setActivities(liveAct);
           },
           (error) => {
@@ -1142,6 +1159,62 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  // Student / Cashier Checkout Discount: Deducts Eco Points from current user atomically in Firestore
+  const usePointsForCashierDiscount = async (
+    amount: number,
+    discountLabel?: string
+  ): Promise<boolean> => {
+    if (!firebaseUser) {
+      showToast('Please sign in to use Eco Points for a discount.', 'warning');
+      return false;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showToast('Enter a valid point amount greater than 0.', 'warning');
+      return false;
+    }
+
+    const pointsToUse = Math.floor(amount);
+    const userDocRef = doc(db, 'users', firebaseUser.uid);
+    const actDocRef = doc(collection(db, 'users', firebaseUser.uid, 'activities'));
+
+    try {
+      await runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userDocRef);
+        const currentPoints = userDoc.exists() ? (userDoc.data().points ?? 0) : user.points;
+        if (currentPoints < pointsToUse) {
+          throw new Error(
+            `Insufficient points balance. You have ${currentPoints} pts (need ${pointsToUse} pts).`
+          );
+        }
+
+        transaction.update(userDocRef, {
+          points: currentPoints - pointsToUse,
+          updatedAt: serverTimestamp(),
+        });
+
+        transaction.set(actDocRef, {
+          action: `Cashier Discount Applied (-${pointsToUse} Pts${discountLabel ? ` • ${discountLabel}` : ''})`,
+          bagNumber: 'DISCOUNT',
+          location: 'Campus Cashier Desk',
+          time: 'Just now',
+          type: 'points',
+          timeServer: serverTimestamp(),
+        });
+      });
+
+      triggerConfetti();
+      showToast(
+        `Discount applied! Used ${pointsToUse} Eco Points${discountLabel ? ` (${discountLabel})` : ''}.`,
+        'success'
+      );
+      return true;
+    } catch (err: any) {
+      console.error('Cashier discount error:', err);
+      showToast(err?.message || 'Failed to apply cashier discount.', 'warning');
+      return false;
+    }
+  };
+
   // Developer & Admin helpers (Exclusive to developer email)
   const adminAwardPoints = async (targetUserId: string, amount: number) => {
     if (!isCurrentUserAdmin || !firebaseUser) return;
@@ -1171,6 +1244,61 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       showToast(`Cashier/Admin: Awarded +${amount} points to student account.`, 'success');
     } catch (err) {
       showToast('Admin write failed.', 'warning');
+    }
+  };
+
+  const adminDeductPointsForDiscount = async (
+    targetUserId: string,
+    amount: number,
+    discountLabel?: string
+  ): Promise<boolean> => {
+    if (!isCurrentUserAdmin || !firebaseUser) return false;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      showToast('Enter a valid point amount greater than 0.', 'warning');
+      return false;
+    }
+
+    const pointsToUse = Math.floor(amount);
+    const targetRef = doc(db, 'users', targetUserId);
+    const actRef = doc(collection(db, 'users', targetUserId, 'activities'));
+
+    try {
+      await runTransaction(db, async (transaction) => {
+        const snap = await transaction.get(targetRef);
+        if (!snap.exists()) {
+          throw new Error('User has not signed in to Firestore yet.');
+        }
+
+        const currentPoints = snap.data().points ?? 0;
+        if (currentPoints < pointsToUse) {
+          throw new Error(
+            `Insufficient points: student has ${currentPoints} pts, needs ${pointsToUse} pts.`
+          );
+        }
+
+        transaction.update(targetRef, {
+          points: currentPoints - pointsToUse,
+          updatedAt: serverTimestamp(),
+        });
+
+        transaction.set(actRef, {
+          action: `Cashier Discount Applied (-${pointsToUse} Pts${discountLabel ? ` • ${discountLabel}` : ''})`,
+          bagNumber: 'DISCOUNT',
+          location: 'Campus Cashier Desk',
+          time: 'Just now',
+          type: 'points',
+          timeServer: serverTimestamp(),
+        });
+      });
+
+      showToast(
+        `Cashier Discount: Used ${pointsToUse} pts${discountLabel ? ` (${discountLabel})` : ''} from student account.`,
+        'success'
+      );
+      return true;
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to apply cashier discount.', 'warning');
+      return false;
     }
   };
 
@@ -1419,6 +1547,75 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return devAccounts;
   };
 
+  // Cashier POS lookup: resolve ECOCARRY:USER:<uid>:<studentId> QR code, UID, email, or studentId from live Firestore
+  const fetchStudentAccountByQrOrId = async (qrOrIdentifier: string): Promise<DevAccount | null> => {
+    if (!isCurrentUserAdmin) return null;
+    const raw = qrOrIdentifier.trim();
+    if (!raw) return null;
+
+    let targetUid = raw;
+    let targetStudentId = '';
+    if (raw.startsWith('ECOCARRY:USER:')) {
+      const parts = raw.split(':');
+      targetUid = parts[2] || '';
+      targetStudentId = parts[3] || '';
+    }
+
+    const toDevAccount = (id: string, d: any): DevAccount => {
+      const cleanEmail = d.email || `${d.studentId || id.substring(0, 8)}@mail.apu.edu`;
+      const activeBagsForUser = globalBags
+        .filter((b) => b.currentBorrowerId === id && b.status === 'borrowed')
+        .map((b) => b.bagNumber);
+
+      return {
+        id,
+        studentName: d.studentName || 'Eco Student',
+        studentId: d.studentId || id.substring(0, 8).toUpperCase(),
+        email: cleanEmail,
+        faculty: d.faculty || 'School of Technology & AI',
+        tier: (d.tier as DevAccount['tier']) || 'SEEDLING EXPLORER',
+        points: d.points ?? 0,
+        bagsSavedTotal: d.bagsSavedTotal ?? 0,
+        co2SavedKg: d.co2SavedKg ?? 0,
+        activeStreak: d.activeStreak ?? 0,
+        activeLoansCount: activeBagsForUser.length,
+        role: cleanEmail.toLowerCase().includes('menazaki012') ? 'admin' : 'student',
+        lastActive: d.updatedAt
+          ? new Date(d.updatedAt.toDate?.() || Date.now()).toLocaleDateString()
+          : 'Recent',
+        activeBagNumbers: activeBagsForUser,
+      };
+    };
+
+    try {
+      if (targetUid) {
+        const directSnap = await getDoc(doc(db, 'users', targetUid));
+        if (directSnap.exists()) {
+          return toDevAccount(directSnap.id, directSnap.data());
+        }
+      }
+
+      // Fallback search by email or studentId across /users
+      const allSnap = await getDocs(collection(db, 'users'));
+      const needle = (targetStudentId || raw).toLowerCase();
+      for (const dSnap of allSnap.docs) {
+        const d = dSnap.data();
+        if (
+          dSnap.id.toLowerCase() === needle ||
+          String(d.email || '').toLowerCase() === needle ||
+          String(d.studentId || '').toLowerCase() === needle ||
+          String(d.studentName || '').toLowerCase() === needle
+        ) {
+          return toDevAccount(dSnap.id, d);
+        }
+      }
+      return null;
+    } catch (err) {
+      console.error('Cashier lookup error:', err);
+      return null;
+    }
+  };
+
   const exportComprehensiveUserReport = async (format: 'json' | 'csv') => {
     const reportAccounts = await fetchAllUsersForReport();
     const totalUsers = reportAccounts.length;
@@ -1547,6 +1744,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSelectedStationForBorrow,
         isStudentPassOpen,
         setIsStudentPassOpen,
+        isCashierDiscountOpen,
+        setIsCashierDiscountOpen,
         selectedBagDetails,
         setSelectedBagDetails,
         selectedStationModal,
@@ -1560,10 +1759,12 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setIsDevConsoleOpen,
         devAccounts,
         adminAwardPoints,
+        adminDeductPointsForDiscount,
         adminResolveBag,
         exportAllData,
         exportComprehensiveUserReport,
         fetchAllUsersForReport,
+        fetchStudentAccountByQrOrId,
         events,
         activeEvents,
         createCampusEvent,
@@ -1586,6 +1787,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         reportBagAsMissing,
         seedAll200BagsToFirestore,
         redeemReward,
+        usePointsForCashierDiscount,
       }}
     >
       {children}

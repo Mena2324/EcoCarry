@@ -101,8 +101,11 @@ export const StudentPassModal: React.FC = () => {
               <span className="font-mono text-[10px] tracking-widest text-[#186049] font-bold mt-2">
                 {user.studentId} • CASHIER PASS
               </span>
+              <span className="mt-1 text-xs font-extrabold text-[#D98327] bg-[#fff3e0] border border-[#D98327]/30 px-2.5 py-0.5 rounded-full">
+                Available: {user.points} Eco Points
+              </span>
               {activeBags.length > 0 && (
-                <span className="text-[10px] text-[#2D3E35] font-semibold mt-0.5">
+                <span className="text-[10px] text-[#2D3E35] font-semibold mt-1">
                   Linked Bag{activeBags.length > 1 ? 's' : ''}: {activeBags.map((b) => b.bagNumber).join(', ')}
                 </span>
               )}

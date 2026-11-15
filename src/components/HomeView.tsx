@@ -16,6 +16,7 @@ import {
   Megaphone,
   Zap,
   AlertTriangle,
+  Tag,
 } from 'lucide-react';
 
 export const HomeView: React.FC = () => {
@@ -31,6 +32,7 @@ export const HomeView: React.FC = () => {
     setPreselectedBagIdForReturn,
     setSelectedBagDetails,
     setActiveTab,
+    setIsCashierDiscountOpen,
   } = useGreenBag();
 
   const stampedCount = stampSlots.filter((s) => s.isStamped).length;
@@ -288,21 +290,32 @@ export const HomeView: React.FC = () => {
         )}
       </div>
 
-      {/* Quick Action */}
+      {/* Quick Action Grid */}
       <div>
         <h2 className="text-lg font-bold text-[#14261C] tracking-tight mb-3">Quick Actions</h2>
-        <button
-          onClick={handleBorrowDirect}
-          className="w-full p-4 rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] hover:border-[#186049] text-left shadow-tactile-sm hover:shadow-tactile-md transition-all group flex items-center gap-3.5"
-        >
-          <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center group-hover:scale-110 transition-transform shrink-0">
-            <PlusCircle className="w-5 h-5 text-[#186049]" />
-          </div>
-          <div>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={handleBorrowDirect}
+            className="p-4 rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] hover:border-[#186049] text-left shadow-tactile-sm hover:shadow-tactile-md transition-all group"
+          >
+            <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+              <PlusCircle className="w-5 h-5 text-[#186049]" />
+            </div>
             <span className="block text-sm font-bold text-[#14261C]">Scan Cashier QR</span>
-            <span className="text-[11px] text-[#2D3E35]">Earn +50 Eco Points &amp; 1 Gold Stamp</span>
-          </div>
-        </button>
+            <span className="text-[11px] text-[#2D3E35]">Earn +50 Eco Points</span>
+          </button>
+
+          <button
+            onClick={() => setIsCashierDiscountOpen(true)}
+            className="p-4 rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] hover:border-[#D98327] text-left shadow-tactile-sm hover:shadow-tactile-md transition-all group"
+          >
+            <div className="w-10 h-10 rounded-full bg-[#fff3e0] text-[#D98327] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+              <Tag className="w-5 h-5 text-[#D98327]" />
+            </div>
+            <span className="block text-sm font-bold text-[#14261C]">Cashier Discount</span>
+            <span className="text-[11px] text-[#2D3E35]">{user.points} Eco Pts ready</span>
+          </button>
+        </div>
       </div>
 
       {/* Campus Wide Pulse / Collective Milestone */}

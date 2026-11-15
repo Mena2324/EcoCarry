@@ -7,6 +7,7 @@ import { RewardsView } from './components/RewardsView';
 import { CommunityView } from './components/CommunityView';
 import { ScannerModal } from './components/ScannerModal';
 import { StudentPassModal } from './components/StudentPassModal';
+import { CashierDiscountModal } from './components/CashierDiscountModal';
 import { BagDetailsModal } from './components/BagDetailsModal';
 import { Toast } from './components/Toast';
 import { LoginView } from './components/LoginView';
@@ -64,6 +65,7 @@ const MainContent: React.FC = () => {
             {/* Interactive Modals */}
             <ScannerModal />
             <StudentPassModal />
+            <CashierDiscountModal />
             <BagDetailsModal />
           </>
         )}

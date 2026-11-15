@@ -33,7 +33,11 @@ import {
   Eye,
   Send,
   Zap,
+  Scan,
+  Tag,
+  Camera,
 } from 'lucide-react';
+import { Html5Qrcode } from 'html5-qrcode';
 import { DevAccount } from '../data/mockData';
 import { CampusEcoEvent } from '../types/greenbag';
 
@@ -44,10 +48,12 @@ export const DeveloperConsoleModal: React.FC = () => {
     isCurrentUserAdmin,
     devAccounts,
     adminAwardPoints,
+    adminDeductPointsForDiscount,
     adminResolveBag,
     exportAllData,
     exportComprehensiveUserReport,
     fetchAllUsersForReport,
+    fetchStudentAccountByQrOrId,
     events,
     createCampusEvent,
     publishEventNow,
@@ -60,12 +66,26 @@ export const DeveloperConsoleModal: React.FC = () => {
     globalBags,
     seedAll200BagsToFirestore,
     stations,
+    showToast,
   } = useGreenBag();
 
-  const [activeTab, setActiveTab] = useState<'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing'>('events');
+  const [activeTab, setActiveTab] = useState<'cashier' | 'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing'>('cashier');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFacultyFilter, setSelectedFacultyFilter] = useState('ALL');
   const [selectedAccountForInspection, setSelectedAccountForInspection] = useState<DevAccount | null>(null);
+  const [customDiscountPts, setCustomDiscountPts] = useState<string>('50');
+  const [isApplyingPointsAction, setIsApplyingPointsAction] = useState<boolean>(false);
+  const inspectDrawerRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Cashier POS Scanner & Student Lookup State
+  const [cashierLookupInput, setCashierLookupInput] = useState('');
+  const [cashierStudent, setCashierStudent] = useState<DevAccount | null>(null);
+  const [cashierCustomPts, setCashierCustomPts] = useState('50');
+  const [isCashierBusy, setIsCashierBusy] = useState(false);
+  const [isCashierCamOn, setIsCashierCamOn] = useState(false);
+  const [cashierCamError, setCashierCamError] = useState<string | null>(null);
+  const [cashierReceiptMsg, setCashierReceiptMsg] = useState<string | null>(null);
+  const cashierQrRef = React.useRef<Html5Qrcode | null>(null);
 
   // 200 Bags Inventory state
   const [bagSearchQuery, setBagSearchQuery] = useState('');
@@ -92,12 +112,75 @@ export const DeveloperConsoleModal: React.FC = () => {
   });
   const [newPublishImmediate, setNewPublishImmediate] = useState(true);
 
-  // Load live user data on mount and when tab changes to report
+  const stopCashierCamera = async () => {
+    if (cashierQrRef.current) {
+      try {
+        if (cashierQrRef.current.isScanning) {
+          await cashierQrRef.current.stop();
+        }
+      } catch {
+        // ignore
+      }
+    }
+    setIsCashierCamOn(false);
+  };
+
+  const handleCashierResolveStudent = async (qrOrText: string) => {
+    const clean = qrOrText.trim();
+    if (!clean) return;
+    setIsCashierBusy(true);
+    setCashierReceiptMsg(null);
+    const found = await fetchStudentAccountByQrOrId(clean);
+    setIsCashierBusy(false);
+    if (found) {
+      setCashierStudent(found);
+      setCashierLookupInput(clean);
+      showToast(`Student loaded: ${found.studentName} (${found.points} pts)`, 'success');
+    } else {
+      showToast(`No student found matching "${clean}". Make sure they have signed in.`, 'warning');
+    }
+  };
+
+  const startCashierCamera = async () => {
+    setCashierCamError(null);
+    setIsCashierCamOn(true);
+    await new Promise((r) => setTimeout(r, 150));
+    try {
+      if (!cashierQrRef.current) {
+        cashierQrRef.current = new Html5Qrcode('html5-qr-cashier-pos');
+      }
+      await cashierQrRef.current.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 200, height: 200 }, aspectRatio: 1.0 },
+        async (decoded) => {
+          await stopCashierCamera();
+          await handleCashierResolveStudent(decoded);
+        },
+        () => {}
+      );
+    } catch (err: any) {
+      setIsCashierCamOn(false);
+      setCashierCamError(
+        err?.name === 'NotAllowedError'
+          ? 'Camera permission denied. Paste student QR or select student below.'
+          : 'Camera unavailable on this device. Paste student QR or select student below.'
+      );
+    }
+  };
+
+  // Stop camera if modal closes or tab changes away from cashier
   useEffect(() => {
-    if (activeTab === 'report' || activeTab === 'accounts') {
+    if (!isDevConsoleOpen || activeTab !== 'cashier') {
+      stopCashierCamera();
+    }
+  }, [isDevConsoleOpen, activeTab]);
+
+  // Load live user data when opening console or switching tabs
+  useEffect(() => {
+    if (isDevConsoleOpen && (activeTab === 'report' || activeTab === 'accounts' || activeTab === 'cashier')) {
       refreshLiveUsers();
     }
-  }, [activeTab]);
+  }, [isDevConsoleOpen, activeTab]);
 
   const refreshLiveUsers = async () => {
     setIsRefreshingUsers(true);
@@ -148,6 +231,9 @@ export const DeveloperConsoleModal: React.FC = () => {
 
   const handleInspectUser = (acc: DevAccount) => {
     setSelectedAccountForInspection(acc);
+    setTimeout(() => {
+      inspectDrawerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 50);
   };
 
   const handleCreateNewEvent = async (e: React.FormEvent) => {
@@ -213,6 +299,18 @@ export const DeveloperConsoleModal: React.FC = () => {
 
         {/* Console Navigation Tabs */}
         <div className="px-4 pt-3 pb-2 border-b border-[#E2DEC2] flex items-center gap-1 sm:gap-2 overflow-x-auto bg-[#FAF9F5]">
+          <button
+            onClick={() => setActiveTab('cashier')}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
+              activeTab === 'cashier'
+                ? 'bg-[#186049] text-white shadow-sm'
+                : 'text-[#2D3E35] hover:bg-[#def3e3]'
+            }`}
+          >
+            <Scan className="w-3.5 h-3.5 text-[#D98327]" />
+            Cashier POS
+          </button>
+
           <button
             onClick={() => setActiveTab('events')}
             className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
@@ -288,6 +386,245 @@ export const DeveloperConsoleModal: React.FC = () => {
 
         {/* Tab Body Contents */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#FAF9F5]/50">
+          {/* TAB 0: REAL CASHIER POS SCANNER & DISCOUNT VERIFICATION */}
+          {activeTab === 'cashier' && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-[#def3e3] border border-[#4A943E]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#186049] text-white">
+                    Live Checkout Terminal
+                  </span>
+                  <h3 className="text-sm font-extrabold text-[#14261C] mt-1">
+                    Scan Student Pass QR &amp; Apply Cashier Discount
+                  </h3>
+                  <p className="text-xs text-[#2D3E35] mt-0.5">
+                    Ask the student to tap <strong>Cashier Discount</strong> on their Home screen, then scan their QR or load their account below.
+                  </p>
+                </div>
+                <button
+                  onClick={() => (isCashierCamOn ? stopCashierCamera() : startCashierCamera())}
+                  className={`px-4 py-2 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 shadow-tactile-sm transition-colors ${
+                    isCashierCamOn
+                      ? 'bg-[#ba1a1a] hover:bg-[#93000a] text-white'
+                      : 'bg-[#186049] hover:bg-[#004734] text-white'
+                  }`}
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>{isCashierCamOn ? 'Stop Camera' : 'Scan Student QR'}</span>
+                </button>
+              </div>
+
+              {/* Camera Viewfinder */}
+              {isCashierCamOn && (
+                <div className="p-4 rounded-2xl bg-[#14261C] text-white flex flex-col items-center">
+                  <div className="w-[220px] h-[220px] rounded-2xl overflow-hidden border-2 border-[#4A943E] bg-black">
+                    <div id="html5-qr-cashier-pos" className="w-full h-full" />
+                  </div>
+                  <span className="text-[11px] text-[#def3e3] mt-2 font-semibold">
+                    Point camera at the student&apos;s Cashier Discount QR code
+                  </span>
+                </div>
+              )}
+
+              {cashierCamError && (
+                <div className="p-3 rounded-xl bg-[#fff3e0] border border-[#D98327]/40 text-xs text-[#b86b1b] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{cashierCamError}</span>
+                </div>
+              )}
+
+              {/* Manual QR / Email / Student ID Lookup */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleCashierResolveStudent(cashierLookupInput);
+                }}
+                className="p-4 rounded-2xl bg-white border border-[#E2DEC2] shadow-tactile-sm space-y-3"
+              >
+                <label className="text-xs font-extrabold text-[#14261C] block">
+                  Find Student (Paste QR Code, Email, or Student ID)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={cashierLookupInput}
+                    onChange={(e) => setCashierLookupInput(e.target.value)}
+                    placeholder="e.g. ahmed.yman2005@gmail.com or ECOCARRY:USER:..."
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs font-medium focus:outline-none focus:border-[#186049]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isCashierBusy || !cashierLookupInput.trim()}
+                    className="px-4 py-2 rounded-xl bg-[#186049] hover:bg-[#004734] disabled:opacity-40 text-white text-xs font-bold shrink-0"
+                  >
+                    {isCashierBusy ? 'Looking up...' : 'Load Student'}
+                  </button>
+                </div>
+
+                {/* Quick Pick Live Registered Students */}
+                {liveReportAccounts.filter((a) => !a.id.startsWith('usr-')).length > 0 && (
+                  <div className="pt-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#707974] block mb-1.5">
+                      Or tap a signed-in student account:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {liveReportAccounts
+                        .filter((a) => !a.id.startsWith('usr-'))
+                        .map((st) => (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => handleCashierResolveStudent(st.id)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                              cashierStudent?.id === st.id
+                                ? 'bg-[#186049] text-white border-[#186049]'
+                                : 'bg-[#FAF9F5] text-[#14261C] border-[#E2DEC2] hover:bg-[#def3e3]'
+                            }`}
+                          >
+                            {st.studentName} ({st.points} pts)
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </form>
+
+              {/* Active Student Checkout Panel */}
+              {cashierStudent && (
+                <div className="p-4 rounded-2xl bg-white border-2 border-[#186049] shadow-tactile-md space-y-4">
+                  <div className="flex items-start justify-between border-b border-[#E2DEC2] pb-3">
+                    <div>
+                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#def3e3] text-[#186049]">
+                        Verified Student Account
+                      </span>
+                      <h4 className="text-base font-extrabold text-[#14261C] mt-1">
+                        {cashierStudent.studentName}
+                      </h4>
+                      <span className="text-[11px] text-[#707974] block">
+                        {cashierStudent.email} • {cashierStudent.studentId}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-bold uppercase text-[#707974] block">
+                        Live Balance
+                      </span>
+                      <span className="text-2xl font-extrabold text-[#186049]">
+                        {cashierStudent.points} pts
+                      </span>
+                    </div>
+                  </div>
+
+                  {cashierReceiptMsg && (
+                    <div className="p-3 rounded-xl bg-[#def3e3] border border-[#4A943E] text-xs font-bold text-[#186049] flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#4A943E] shrink-0" />
+                      <span>{cashierReceiptMsg}</span>
+                    </div>
+                  )}
+
+                  {/* Apply Discount Presets */}
+                  <div className="space-y-2">
+                    <span className="text-xs font-extrabold text-[#14261C] flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5 text-[#D98327]" />
+                      Apply Discount (Deducts Points &amp; Updates Student Phone Live)
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {[
+                        { pts: 50, label: 'RM1 Off' },
+                        { pts: 100, label: 'RM2 Off' },
+                        { pts: 250, label: 'RM5 Off' },
+                      ].map((preset) => (
+                        <button
+                          key={preset.pts}
+                          disabled={isCashierBusy || cashierStudent.points < preset.pts}
+                          onClick={async () => {
+                            setIsCashierBusy(true);
+                            const ok = await adminDeductPointsForDiscount(
+                              cashierStudent.id,
+                              preset.pts,
+                              preset.label
+                            );
+                            if (ok) {
+                              const refreshed = await fetchStudentAccountByQrOrId(cashierStudent.id);
+                              if (refreshed) setCashierStudent(refreshed);
+                              setCashierReceiptMsg(
+                                `Confirmed! Deducted ${preset.pts} pts (${preset.label}). Student receipt updated live.`
+                              );
+                            }
+                            setIsCashierBusy(false);
+                          }}
+                          className="p-3 rounded-xl bg-[#FAF9F5] hover:bg-[#fff3e0] border border-[#D98327]/40 text-left disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        >
+                          <span className="block text-sm font-extrabold text-[#14261C]">
+                            {preset.label}
+                          </span>
+                          <span className="text-[11px] font-bold text-[#b86b1b]">
+                            Use -{preset.pts} Eco Pts
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Custom Discount Amount */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-[#E2DEC2]">
+                    <input
+                      type="number"
+                      min={1}
+                      value={cashierCustomPts}
+                      onChange={(e) => setCashierCustomPts(e.target.value)}
+                      placeholder="Custom pts"
+                      className="sm:w-32 px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs font-bold text-[#14261C] focus:outline-none focus:border-[#186049]"
+                    />
+                    <button
+                      disabled={
+                        isCashierBusy ||
+                        !Number(cashierCustomPts) ||
+                        Number(cashierCustomPts) <= 0 ||
+                        cashierStudent.points < Number(cashierCustomPts)
+                      }
+                      onClick={async () => {
+                        const amt = Math.floor(Number(cashierCustomPts));
+                        if (amt <= 0) return;
+                        setIsCashierBusy(true);
+                        const ok = await adminDeductPointsForDiscount(
+                          cashierStudent.id,
+                          amt,
+                          'Cashier Checkout Discount'
+                        );
+                        if (ok) {
+                          const refreshed = await fetchStudentAccountByQrOrId(cashierStudent.id);
+                          if (refreshed) setCashierStudent(refreshed);
+                          setCashierReceiptMsg(
+                            `Confirmed! Deducted ${amt} pts. Student receipt updated live.`
+                          );
+                        }
+                        setIsCashierBusy(false);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-[#D98327] hover:bg-[#b86b1b] disabled:opacity-40 text-white text-xs font-bold transition-colors"
+                    >
+                      Confirm Custom Discount
+                    </button>
+
+                    <button
+                      disabled={isCashierBusy}
+                      onClick={async () => {
+                        setIsCashierBusy(true);
+                        await adminAwardPoints(cashierStudent.id, 50);
+                        const refreshed = await fetchStudentAccountByQrOrId(cashierStudent.id);
+                        if (refreshed) setCashierStudent(refreshed);
+                        setCashierReceiptMsg('Awarded +50 Eco Points to student.');
+                        setIsCashierBusy(false);
+                      }}
+                      className="sm:ml-auto px-3 py-2 rounded-xl bg-[#def3e3] hover:bg-[#c8ebd1] text-[#186049] text-xs font-bold transition-colors"
+                    >
+                      +50 Pts (Bonus)
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB 1: EVENTS & CAMPAIGNS (BUILT-IN + CUSTOM + SCHEDULING + INSTANT ACTIVATE) */}
           {activeTab === 'events' && (
             <div className="space-y-5">
@@ -783,54 +1120,12 @@ export const DeveloperConsoleModal: React.FC = () => {
                 </select>
               </div>
 
-              {/* Accounts Roster Table */}
-              <div className="rounded-2xl border border-[#E2DEC2] overflow-hidden bg-white shadow-tactile-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#def3e3]/50 border-b border-[#E2DEC2] text-[#2D3E35] font-bold">
-                      <tr>
-                        <th className="p-3">Student</th>
-                        <th className="p-3">Faculty & Tier</th>
-                        <th className="p-3 text-center">Points</th>
-                        <th className="p-3 text-center">Bags Saved</th>
-                        <th className="p-3 text-center">CO₂ Saved</th>
-                        <th className="p-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E2DEC2]/60">
-                      {filteredAccounts.map((acc) => (
-                        <tr key={acc.id} className="hover:bg-[#FAF9F5] transition-colors">
-                          <td className="p-3">
-                            <div className="font-extrabold text-[#14261C]">{acc.studentName}</div>
-                            <div className="text-[10px] text-[#707974]">{acc.email}</div>
-                          </td>
-                          <td className="p-3">
-                            <div className="text-[11px] font-semibold text-[#2D3E35]">{acc.faculty}</div>
-                            <span className="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#ECE8AF] text-[#186049]">
-                              {acc.tier}
-                            </span>
-                          </td>
-                          <td className="p-3 text-center font-extrabold text-[#186049]">{acc.points}</td>
-                          <td className="p-3 text-center font-bold text-[#14261C]">{acc.bagsSavedTotal}</td>
-                          <td className="p-3 text-center font-bold text-[#4A943E]">{acc.co2SavedKg} kg</td>
-                          <td className="p-3 text-right">
-                            <button
-                              onClick={() => handleInspectUser(acc)}
-                              className="px-2.5 py-1 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-[11px] font-bold transition-colors shadow-sm"
-                            >
-                              Inspect
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Inspected User Quick Drawer */}
+              {/* Inspected User Quick Drawer (rendered above table for immediate visibility) */}
               {selectedAccountForInspection && (
-                <div className="p-4 rounded-2xl bg-white border-2 border-[#186049] shadow-tactile-md space-y-3">
+                <div
+                  ref={inspectDrawerRef}
+                  className="p-4 rounded-2xl bg-white border-2 border-[#186049] shadow-tactile-md space-y-3"
+                >
                   <div className="flex items-center justify-between border-b border-[#E2DEC2] pb-2">
                     <div className="flex items-center gap-2">
                       <UserCheck className="w-4 h-4 text-[#186049]" />
@@ -840,7 +1135,7 @@ export const DeveloperConsoleModal: React.FC = () => {
                     </div>
                     <button
                       onClick={() => setSelectedAccountForInspection(null)}
-                      className="text-xs text-[#707974] hover:text-[#14261C]"
+                      className="text-xs font-semibold text-[#707974] hover:text-[#14261C]"
                     >
                       Close
                     </button>
@@ -865,26 +1160,192 @@ export const DeveloperConsoleModal: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Admin Award Points Tool */}
-                  <div className="pt-1 flex items-center justify-between">
-                    <span className="text-[11px] text-[#707974]">Cashier / Admin Intervention:</span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => adminAwardPoints(selectedAccountForInspection.id, 50)}
-                        className="px-2.5 py-1 rounded-full bg-[#FAF9F5] hover:bg-[#def3e3] border border-[#E2DEC2] text-xs font-bold text-[#186049]"
-                      >
-                        +50 Points
-                      </button>
-                      <button
-                        onClick={() => adminAwardPoints(selectedAccountForInspection.id, 100)}
-                        className="px-2.5 py-1 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold"
-                      >
-                        +100 Points
-                      </button>
+                  {/* Admin Award & Cashier Discount Tools */}
+                  <div className="pt-2 border-t border-[#E2DEC2] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#707974]">
+                        Cashier / Admin Add Points:
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          disabled={isApplyingPointsAction}
+                          onClick={async () => {
+                            setIsApplyingPointsAction(true);
+                            await adminAwardPoints(selectedAccountForInspection.id, 50);
+                            const updated = await fetchAllUsersForReport();
+                            setLiveReportAccounts(updated);
+                            const match = updated.find((u) => u.id === selectedAccountForInspection.id);
+                            if (match) setSelectedAccountForInspection(match);
+                            setIsApplyingPointsAction(false);
+                          }}
+                          className="px-2.5 py-1 rounded-full bg-[#FAF9F5] hover:bg-[#def3e3] border border-[#E2DEC2] text-xs font-bold text-[#186049] disabled:opacity-50"
+                        >
+                          +50 Points
+                        </button>
+                        <button
+                          disabled={isApplyingPointsAction}
+                          onClick={async () => {
+                            setIsApplyingPointsAction(true);
+                            await adminAwardPoints(selectedAccountForInspection.id, 100);
+                            const updated = await fetchAllUsersForReport();
+                            setLiveReportAccounts(updated);
+                            const match = updated.find((u) => u.id === selectedAccountForInspection.id);
+                            if (match) setSelectedAccountForInspection(match);
+                            setIsApplyingPointsAction(false);
+                          }}
+                          className="px-2.5 py-1 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold disabled:opacity-50"
+                        >
+                          +100 Points
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-extrabold text-[#14261C]">
+                          Cashier Discount (Use Student Points)
+                        </span>
+                        <span className="text-[10px] font-bold text-[#D98327]">
+                          Balance: {selectedAccountForInspection.points} pts
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { pts: 50, label: 'RM1 Off' },
+                          { pts: 100, label: 'RM2 Off' },
+                          { pts: 250, label: 'RM5 Off' },
+                        ].map((preset) => (
+                          <button
+                            key={preset.pts}
+                            disabled={
+                              isApplyingPointsAction ||
+                              selectedAccountForInspection.points < preset.pts
+                            }
+                            onClick={async () => {
+                              setIsApplyingPointsAction(true);
+                              const ok = await adminDeductPointsForDiscount(
+                                selectedAccountForInspection.id,
+                                preset.pts,
+                                preset.label
+                              );
+                              if (ok) {
+                                const updated = await fetchAllUsersForReport();
+                                setLiveReportAccounts(updated);
+                                const match = updated.find(
+                                  (u) => u.id === selectedAccountForInspection.id
+                                );
+                                if (match) setSelectedAccountForInspection(match);
+                              }
+                              setIsApplyingPointsAction(false);
+                            }}
+                            className="px-2.5 py-1 rounded-full bg-white hover:bg-[#fff3e0] border border-[#D98327]/40 text-[11px] font-bold text-[#b86b1b] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                          >
+                            -{preset.pts} Pts ({preset.label})
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <input
+                          type="number"
+                          min={1}
+                          value={customDiscountPts}
+                          onChange={(e) => setCustomDiscountPts(e.target.value)}
+                          placeholder="Custom pts"
+                          className="w-28 px-2.5 py-1.5 rounded-lg bg-white border border-[#E2DEC2] text-xs font-bold text-[#14261C] focus:outline-none focus:border-[#186049]"
+                        />
+                        <button
+                          disabled={
+                            isApplyingPointsAction ||
+                            !Number(customDiscountPts) ||
+                            Number(customDiscountPts) <= 0
+                          }
+                          onClick={async () => {
+                            const amt = Math.floor(Number(customDiscountPts));
+                            if (amt <= 0) return;
+                            setIsApplyingPointsAction(true);
+                            const ok = await adminDeductPointsForDiscount(
+                              selectedAccountForInspection.id,
+                              amt,
+                              'Custom Cashier Discount'
+                            );
+                            if (ok) {
+                              const updated = await fetchAllUsersForReport();
+                              setLiveReportAccounts(updated);
+                              const match = updated.find(
+                                (u) => u.id === selectedAccountForInspection.id
+                              );
+                              if (match) setSelectedAccountForInspection(match);
+                            }
+                            setIsApplyingPointsAction(false);
+                          }}
+                          className="px-3 py-1.5 rounded-full bg-[#D98327] hover:bg-[#b86b1b] text-white text-xs font-bold disabled:opacity-40 transition-colors"
+                        >
+                          Use Points for Discount
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
               )}
+
+              {/* Accounts Roster Table */}
+              <div className="rounded-2xl border border-[#E2DEC2] overflow-hidden bg-white shadow-tactile-sm">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#def3e3]/50 border-b border-[#E2DEC2] text-[#2D3E35] font-bold">
+                      <tr>
+                        <th className="p-3">Student</th>
+                        <th className="p-3">Faculty & Tier</th>
+                        <th className="p-3 text-center">Points</th>
+                        <th className="p-3 text-center">Bags Saved</th>
+                        <th className="p-3 text-center">CO₂ Saved</th>
+                        <th className="p-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2DEC2]/60">
+                      {filteredAccounts.map((acc) => {
+                        const isSelected = selectedAccountForInspection?.id === acc.id;
+                        return (
+                          <tr
+                            key={acc.id}
+                            className={`transition-colors ${
+                              isSelected ? 'bg-[#def3e3]/60' : 'hover:bg-[#FAF9F5]'
+                            }`}
+                          >
+                            <td className="p-3">
+                              <div className="font-extrabold text-[#14261C]">{acc.studentName}</div>
+                              <div className="text-[10px] text-[#707974]">{acc.email}</div>
+                            </td>
+                            <td className="p-3">
+                              <div className="text-[11px] font-semibold text-[#2D3E35]">{acc.faculty}</div>
+                              <span className="inline-block text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#ECE8AF] text-[#186049]">
+                                {acc.tier}
+                              </span>
+                            </td>
+                            <td className="p-3 text-center font-extrabold text-[#186049]">{acc.points}</td>
+                            <td className="p-3 text-center font-bold text-[#14261C]">{acc.bagsSavedTotal}</td>
+                            <td className="p-3 text-center font-bold text-[#4A943E]">{acc.co2SavedKg} kg</td>
+                            <td className="p-3 text-right">
+                              <button
+                                onClick={() => handleInspectUser(acc)}
+                                className={`px-2.5 py-1 rounded-full text-white text-[11px] font-bold transition-colors shadow-sm ${
+                                  isSelected
+                                    ? 'bg-[#D98327] hover:bg-[#b86b1b]'
+                                    : 'bg-[#186049] hover:bg-[#004734]'
+                                }`}
+                              >
+                                {isSelected ? 'Inspecting' : 'Inspect'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           )}
 
