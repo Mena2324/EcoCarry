@@ -126,6 +126,26 @@
         "createdBy": { "type": "string", "maxLength": 100 }
       },
       "required": ["title", "description", "status", "scheduledStart", "scheduledEnd"]
+    },
+    "station": {
+      "title": "StoreStation",
+      "description": "Participating campus store or EcoCarry station location managed by admin",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "shortName": { "type": "string", "maxLength": 40 },
+        "zone": { "type": "string", "enum": ["Main Campus", "Student Center", "Residential", "Sports Complex"] },
+        "address": { "type": "string", "maxLength": 200 },
+        "hours": { "type": "string", "maxLength": 80 },
+        "is24Hours": { "type": "boolean" },
+        "distanceMeters": { "type": "number" },
+        "returnBinCapacityPercent": { "type": "number" },
+        "coordinates": { "type": "object" },
+        "bagInventory": { "type": "object" },
+        "features": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "shortName", "zone", "address", "hours", "is24Hours", "distanceMeters", "coordinates", "bagInventory", "returnBinCapacityPercent", "features"]
     }
   },
   "firestore": {
@@ -140,6 +160,10 @@
     "/events/{eventId}": {
       "schema": "campusEvent",
       "description": "Scheduled and published campus sustainability campaigns"
+    },
+    "/stations/{stationId}": {
+      "schema": "station",
+      "description": "Participating campus store locations where users can scan QR, redeem discounts, and borrow/return bags"
     },
     "/users/{userId}": {
       "schema": "user",

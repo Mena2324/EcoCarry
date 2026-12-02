@@ -22,6 +22,39 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidStation(data) {
+      return data.keys().hasAll([
+          'name', 'shortName', 'zone', 'address', 'hours',
+          'is24Hours', 'distanceMeters', 'coordinates', 'bagInventory',
+          'returnBinCapacityPercent', 'features'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'shortName', 'zone', 'address', 'hours',
+          'is24Hours', 'distanceMeters', 'coordinates', 'bagInventory',
+          'returnBinCapacityPercent', 'features', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 40 &&
+        data.zone in ['Main Campus', 'Student Center', 'Residential', 'Sports Complex'] &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 200 &&
+        data.hours is string && data.hours.size() >= 1 && data.hours.size() <= 80 &&
+        data.is24Hours is bool &&
+        data.distanceMeters is number && data.distanceMeters >= 0 && data.distanceMeters <= 50000 &&
+        data.returnBinCapacityPercent is number && data.returnBinCapacityPercent >= 0 && data.returnBinCapacityPercent <= 100 &&
+        data.coordinates is map &&
+        data.coordinates.keys().hasAll(['x', 'y']) &&
+        data.coordinates.keys().hasOnly(['x', 'y']) &&
+        data.coordinates.x is number && data.coordinates.x >= 0 && data.coordinates.x <= 100 &&
+        data.coordinates.y is number && data.coordinates.y >= 0 && data.coordinates.y <= 100 &&
+        data.bagInventory is map &&
+        data.bagInventory.keys().hasAll(['available', 'total']) &&
+        data.bagInventory.keys().hasOnly(['available', 'total']) &&
+        data.bagInventory.available is number && data.bagInventory.available >= 0 && data.bagInventory.available <= 10000 &&
+        data.bagInventory.total is number && data.bagInventory.total >= 0 && data.bagInventory.total <= 10000 &&
+        data.features is list && data.features.size() <= 10 &&
+        (data.features.size() == 0 || data.features[0] is string);
+    }
+
     // Default deny all
     match /{document=**} {
       allow read, write: if false;
@@ -78,6 +111,13 @@ service cloud.firestore {
     match /events/{eventId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Participating campus store locations (Admin managed, public read)
+    match /stations/{stationId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidId(stationId) && isValidStation(request.resource.data);
+      allow delete: if isAdmin() && isValidId(stationId);
     }
 
     // User profiles & protected subcollections

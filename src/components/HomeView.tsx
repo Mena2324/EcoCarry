@@ -24,6 +24,7 @@ export const HomeView: React.FC = () => {
     user,
     campusMetrics,
     activeBags,
+    stations,
     stampSlots,
     activities,
     activeEvents,
@@ -314,6 +315,24 @@ export const HomeView: React.FC = () => {
             </div>
             <span className="block text-sm font-bold text-[#14261C]">Cashier Discount</span>
             <span className="text-[11px] text-[#2D3E35]">{user.points} Eco Pts ready</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('stores')}
+            className="col-span-2 p-4 rounded-[20px] bg-[#FAF9F5] border border-[#E2DEC2] hover:border-[#186049] text-left shadow-tactile-sm hover:shadow-tactile-md transition-all group flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <MapPin className="w-5 h-5 text-[#186049]" />
+              </div>
+              <div>
+                <span className="block text-sm font-bold text-[#14261C]">Store Locations</span>
+                <span className="text-[11px] text-[#2D3E35]">
+                  {stations.length} participating campus stores where you can use EcoCarry
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#186049] shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
       </div>

@@ -68,8 +68,8 @@ interface GreenBagContextType {
   stampSlots: StampSlot[];
   activities: ActivityLog[];
   userVouchers: RewardVoucher[];
-  activeTab: 'home' | 'rewards' | 'community';
-  setActiveTab: (tab: 'home' | 'rewards' | 'community') => void;
+  activeTab: 'home' | 'stores' | 'rewards' | 'community';
+  setActiveTab: (tab: 'home' | 'stores' | 'rewards' | 'community') => void;
   isScannerOpen: boolean;
   setIsScannerOpen: (open: boolean) => void;
   scannerMode: 'borrow' | 'return';
@@ -116,6 +116,9 @@ interface GreenBagContextType {
   toggleEventStatus: (eventId: string, newStatus: CampusEcoEvent['status'], isPublished: boolean) => Promise<boolean>;
   deleteCampusEvent: (eventId: string) => Promise<boolean>;
   deleteAllCampusEvents: () => Promise<boolean>;
+  addStation: (stationData: Omit<Station, 'id'>) => Promise<boolean>;
+  updateStation: (stationId: string, stationData: Omit<Station, 'id'>) => Promise<boolean>;
+  deleteStation: (stationId: string) => Promise<boolean>;
   toastMessage: { text: string; type: 'success' | 'info' | 'warning' } | null;
   showToast: (text: string, type?: 'success' | 'info' | 'warning') => void;
   borrowBag: (stationId: string, bagId: string, scannedQrToken?: string) => Promise<boolean>;
@@ -172,6 +175,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Stations, Rewards, Badges
   const [stations, setStations] = useState<Station[]>(INITIAL_STATIONS);
+  const [stationsInitializedInDb, setStationsInitializedInDb] = useState<boolean>(false);
   const [rewards, setRewards] = useState<Reward[]>(INITIAL_REWARDS);
   const [badges, setBadges] = useState<EcoBadge[]>(INITIAL_BADGES);
 
@@ -207,7 +211,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
   // UI Navigation & Modals
-  const [activeTab, setActiveTab] = useState<'home' | 'rewards' | 'community'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'stores' | 'rewards' | 'community'>('home');
   const [isScannerOpen, setIsScannerOpen] = useState<boolean>(false);
   const [scannerMode, setScannerMode] = useState<'borrow' | 'return'>('borrow');
   const [preselectedBagIdForReturn, setPreselectedBagIdForReturn] = useState<string | null>(null);
@@ -287,26 +291,73 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             ...(d.data() as Omit<GlobalBag, 'id'>),
           }));
           setGlobalBags(liveBags);
-
-          // Update station bag counts dynamically
-          setStations((prevStations) =>
-            prevStations.map((station) => {
-              const stationAvailable = liveBags.filter(
-                (b) => b.borrowedStationId === station.id && b.status === 'available'
-              ).length;
-              return {
-                ...station,
-                bagInventory: {
-                  ...station.bagInventory,
-                  available: stationAvailable > 0 ? stationAvailable : station.bagInventory.available,
-                },
-              };
-            })
-          );
         }
       },
       (error) => {
         handleFirestoreError(error, OperationType.LIST, 'bags');
+      }
+    );
+
+    // Real-time listener for participating campus stores (/stations + /campus/stations_meta)
+    let metaInitialized = false;
+    let latestLiveStations: Station[] | null = null;
+
+    const applyStationsSnapshot = () => {
+      if (latestLiveStations === null) return;
+      if (latestLiveStations.length > 0 || metaInitialized) {
+        const sorted = [...latestLiveStations].sort(
+          (a, b) => (a.distanceMeters ?? 0) - (b.distanceMeters ?? 0)
+        );
+        setStations(sorted);
+      } else {
+        setStations(INITIAL_STATIONS);
+      }
+    };
+
+    const unsubStationsMeta = onSnapshot(
+      doc(db, 'campus', 'stations_meta'),
+      (metaSnap) => {
+        metaInitialized = metaSnap.exists() && Boolean(metaSnap.data()?.initialized);
+        setStationsInitializedInDb(metaInitialized);
+        applyStationsSnapshot();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'campus/stations_meta');
+      }
+    );
+
+    const unsubStations = onSnapshot(
+      collection(db, 'stations'),
+      (snapshot) => {
+        latestLiveStations = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            name: String(data.name || 'Campus Store'),
+            shortName: String(data.shortName || data.name || 'Store'),
+            zone: (['Main Campus', 'Student Center', 'Residential', 'Sports Complex'].includes(data.zone)
+              ? data.zone
+              : 'Main Campus') as Station['zone'],
+            coordinates: {
+              x: Number(data.coordinates?.x ?? 50),
+              y: Number(data.coordinates?.y ?? 50),
+            },
+            bagInventory: {
+              available: Number(data.bagInventory?.available ?? 0),
+              total: Number(data.bagInventory?.total ?? 20),
+            },
+            returnBinCapacityPercent: Number(data.returnBinCapacityPercent ?? 0),
+            hours: String(data.hours || '08:00 AM – 09:00 PM'),
+            is24Hours: Boolean(data.is24Hours),
+            distanceMeters: Number(data.distanceMeters ?? 100),
+            features: Array.isArray(data.features) ? data.features.map(String) : [],
+            address: String(data.address || 'APU Campus'),
+          };
+        });
+        applyStationsSnapshot();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'stations');
       }
     );
 
@@ -347,6 +398,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     return () => {
       unsubGlobalBags();
+      unsubStationsMeta();
+      unsubStations();
       unsubCampus();
       unsubEvents();
     };
@@ -1716,6 +1769,150 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast(`Exported Comprehensive ESG Dataset as ${format.toUpperCase()}`, 'success');
   };
 
+  // --- Admin Store Location Management (Firestore /stations) ---
+  const sanitizeStationPayload = (stationId: string, data: Omit<Station, 'id'>) => {
+    const cleanName = (data.name || '').trim().slice(0, 100);
+    const cleanShort = (data.shortName || cleanName).trim().slice(0, 40) || cleanName.slice(0, 40);
+    const allowedZones: Station['zone'][] = [
+      'Main Campus',
+      'Student Center',
+      'Residential',
+      'Sports Complex',
+    ];
+    const cleanZone: Station['zone'] = allowedZones.includes(data.zone)
+      ? data.zone
+      : 'Main Campus';
+    const cleanAddress = (data.address || '').trim().slice(0, 200);
+    const is24Hours = Boolean(data.is24Hours);
+    const cleanHours = is24Hours
+      ? '24 Hours Open'
+      : (data.hours || '08:00 AM – 09:00 PM').trim().slice(0, 80);
+    const distanceMeters = Math.max(0, Math.min(50000, Math.round(Number(data.distanceMeters) || 0)));
+    const x = Math.max(5, Math.min(95, Math.round(Number(data.coordinates?.x ?? 50))));
+    const y = Math.max(5, Math.min(95, Math.round(Number(data.coordinates?.y ?? 50))));
+    const total = Math.max(0, Math.min(10000, Math.round(Number(data.bagInventory?.total ?? 20))));
+    const available = Math.max(
+      0,
+      Math.min(total, Math.round(Number(data.bagInventory?.available ?? total)))
+    );
+    const returnBinCapacityPercent = Math.max(
+      0,
+      Math.min(100, Math.round(Number(data.returnBinCapacityPercent ?? 25)))
+    );
+    const features = (Array.isArray(data.features) ? data.features : [])
+      .map((f) => String(f).trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, 10);
+
+    return {
+      id: stationId,
+      name: cleanName,
+      shortName: cleanShort,
+      zone: cleanZone,
+      address: cleanAddress,
+      hours: cleanHours,
+      is24Hours,
+      distanceMeters,
+      coordinates: { x, y },
+      bagInventory: { available, total },
+      returnBinCapacityPercent,
+      features,
+      updatedAt: new Date().toISOString(),
+    };
+  };
+
+  const ensureStationsSeededInFirestore = async (excludeId?: string) => {
+    if (stationsInitializedInDb) return;
+    const metaRef = doc(db, 'campus', 'stations_meta');
+    const metaSnap = await getDoc(metaRef);
+    if (metaSnap.exists() && metaSnap.data()?.initialized) {
+      setStationsInitializedInDb(true);
+      return;
+    }
+
+    const existingSnap = await getDocs(collection(db, 'stations'));
+    const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+    for (const st of INITIAL_STATIONS) {
+      if (st.id === excludeId || existingIds.has(st.id)) continue;
+      const { id, ...rest } = st;
+      await setDoc(doc(db, 'stations', id), sanitizeStationPayload(id, rest));
+    }
+    await setDoc(
+      metaRef,
+      { initialized: true, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    setStationsInitializedInDb(true);
+  };
+
+  const addStation = async (stationData: Omit<Station, 'id'>): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can add store locations.', 'warning');
+      return false;
+    }
+    if (!stationData.name.trim() || !stationData.address.trim()) {
+      showToast('Please enter both a store name and campus address.', 'warning');
+      return false;
+    }
+    try {
+      await ensureStationsSeededInFirestore();
+      const stationId = `st-${Date.now()}`;
+      const payload = sanitizeStationPayload(stationId, stationData);
+      await setDoc(doc(db, 'stations', stationId), {
+        ...payload,
+        createdAt: new Date().toISOString(),
+      });
+      showToast(`Added store "${payload.name}"!`, 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, 'stations');
+      showToast('Failed to save store location. Please try again.', 'warning');
+      return false;
+    }
+  };
+
+  const updateStation = async (
+    stationId: string,
+    stationData: Omit<Station, 'id'>
+  ): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can edit store locations.', 'warning');
+      return false;
+    }
+    if (!stationData.name.trim() || !stationData.address.trim()) {
+      showToast('Please enter both a store name and campus address.', 'warning');
+      return false;
+    }
+    try {
+      await ensureStationsSeededInFirestore();
+      const payload = sanitizeStationPayload(stationId, stationData);
+      await setDoc(doc(db, 'stations', stationId), payload, { merge: true });
+      showToast(`Updated store "${payload.name}"!`, 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `stations/${stationId}`);
+      showToast('Failed to update store location. Please try again.', 'warning');
+      return false;
+    }
+  };
+
+  const deleteStation = async (stationId: string): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can remove store locations.', 'warning');
+      return false;
+    }
+    try {
+      await ensureStationsSeededInFirestore(stationId);
+      await deleteDoc(doc(db, 'stations', stationId));
+      showToast('Store location removed.', 'info');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `stations/${stationId}`);
+      showToast('Failed to remove store location.', 'warning');
+      return false;
+    }
+  };
+
   return (
     <GreenBagContext.Provider
       value={{
@@ -1772,6 +1969,9 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         toggleEventStatus,
         deleteCampusEvent,
         deleteAllCampusEvents,
+        addStation,
+        updateStation,
+        deleteStation,
         isAuthenticated,
         loginWithGoogle,
         loginWithEmailPassword,
