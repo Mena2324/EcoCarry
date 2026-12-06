@@ -10,10 +10,12 @@ import {
   CollaborationOffer,
   WeeklyEcoStory,
 } from '../types/greenbag';
-import storyCampusImg from '../assets/images/story_scene_campus_1796547545219.jpg';
-import storyOceanImg from '../assets/images/story_scene_ocean_1796547545309.jpg';
-import storyGroceriesImg from '../assets/images/story_scene_groceries_1796547546926.jpg';
-import storyPlanetImg from '../assets/images/story_scene_planet_1796547546709.jpg';
+import {
+  STORY_CAMPUS_IMG as storyCampusImg,
+  STORY_OCEAN_IMG as storyOceanImg,
+  STORY_GROCERIES_IMG as storyGroceriesImg,
+  STORY_PLANET_IMG as storyPlanetImg,
+} from './storyImages';
 
 export const INITIAL_USER: UserProfile = {
   studentName: 'Eco Student',
