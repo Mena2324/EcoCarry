@@ -36,10 +36,13 @@ import {
   Scan,
   Tag,
   Camera,
+  Landmark,
+  Coins,
+  Copy,
 } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { DevAccount } from '../data/mockData';
-import { CampusEcoEvent } from '../types/greenbag';
+import { CampusEcoEvent, BagUsageProof } from '../types/greenbag';
 
 export const DeveloperConsoleModal: React.FC = () => {
   const {
@@ -66,10 +69,23 @@ export const DeveloperConsoleModal: React.FC = () => {
     globalBags,
     seedAll200BagsToFirestore,
     stations,
+    allBagProofs,
+    devConsoleInitialTab,
+    setDevConsoleInitialTab,
+    adminAwardPointsForProof,
+    adminRequestBankForProof,
+    adminMarkProofCashSent,
+    adminDeclineBagProof,
     showToast,
   } = useGreenBag();
 
-  const [activeTab, setActiveTab] = useState<'cashier' | 'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing'>('cashier');
+  const [activeTab, setActiveTab] = useState<'cashier' | 'proofs' | 'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing'>('cashier');
+  const [proofFilter, setProofFilter] = useState<'needs_action' | 'all' | 'points' | 'cash'>('needs_action');
+  const [proofPointsMap, setProofPointsMap] = useState<Record<string, string>>({});
+  const [proofCashAmountMap, setProofCashAmountMap] = useState<Record<string, string>>({});
+  const [proofNoteMap, setProofNoteMap] = useState<Record<string, string>>({});
+  const [proofBusyId, setProofBusyId] = useState<string | null>(null);
+  const [zoomedProofPhoto, setZoomedProofPhoto] = useState<BagUsageProof | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFacultyFilter, setSelectedFacultyFilter] = useState('ALL');
   const [selectedAccountForInspection, setSelectedAccountForInspection] = useState<DevAccount | null>(null);
@@ -167,6 +183,13 @@ export const DeveloperConsoleModal: React.FC = () => {
       );
     }
   };
+
+  // Sync requested initial tab whenever console opens
+  useEffect(() => {
+    if (isDevConsoleOpen && devConsoleInitialTab) {
+      setActiveTab(devConsoleInitialTab);
+    }
+  }, [isDevConsoleOpen, devConsoleInitialTab]);
 
   // Stop camera if modal closes or tab changes away from cashier
   useEffect(() => {
@@ -300,7 +323,10 @@ export const DeveloperConsoleModal: React.FC = () => {
         {/* Console Navigation Tabs */}
         <div className="px-4 pt-3 pb-2 border-b border-[#E2DEC2] flex items-center gap-1 sm:gap-2 overflow-x-auto bg-[#FAF9F5]">
           <button
-            onClick={() => setActiveTab('cashier')}
+            onClick={() => {
+              setActiveTab('cashier');
+              setDevConsoleInitialTab('cashier');
+            }}
             className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
               activeTab === 'cashier'
                 ? 'bg-[#186049] text-white shadow-sm'
@@ -309,6 +335,26 @@ export const DeveloperConsoleModal: React.FC = () => {
           >
             <Scan className="w-3.5 h-3.5 text-[#D98327]" />
             Cashier POS
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('proofs');
+              setDevConsoleInitialTab('proofs');
+            }}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
+              activeTab === 'proofs'
+                ? 'bg-[#186049] text-white shadow-sm'
+                : 'text-[#2D3E35] hover:bg-[#def3e3]'
+            }`}
+          >
+            <Camera className="w-3.5 h-3.5 text-[#D98327]" />
+            <span>Photo Proofs</span>
+            {allBagProofs.filter((p) => p.status === 'pending' || p.status === 'bank_submitted').length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-[#D98327] text-white text-[10px] font-extrabold">
+                {allBagProofs.filter((p) => p.status === 'pending' || p.status === 'bank_submitted').length}
+              </span>
+            )}
           </button>
 
           <button
@@ -386,6 +432,430 @@ export const DeveloperConsoleModal: React.FC = () => {
 
         {/* Tab Body Contents */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#FAF9F5]/50">
+          {/* TAB: OUTSIDE-PARTNER PHOTO PROOFS & BANK PAYOUTS */}
+          {activeTab === 'proofs' && (() => {
+            const pendingOrReplyCount = allBagProofs.filter(
+              (p) => p.status === 'pending' || p.status === 'bank_submitted'
+            ).length;
+            const visibleProofs = allBagProofs.filter((p) => {
+              if (proofFilter === 'needs_action') {
+                return (
+                  p.status === 'pending' ||
+                  p.status === 'bank_submitted' ||
+                  p.status === 'bank_requested'
+                );
+              }
+              if (proofFilter === 'points') return p.status === 'points_awarded';
+              if (proofFilter === 'cash') {
+                return (
+                  p.status === 'bank_requested' ||
+                  p.status === 'bank_submitted' ||
+                  p.status === 'cash_sent'
+                );
+              }
+              return true;
+            });
+
+            return (
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-[#def3e3] border border-[#4A943E]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#14261C]">
+                      Outside-Partner Bag Photo Proofs ({allBagProofs.length})
+                    </h3>
+                    <p className="text-xs text-[#2D3E35] mt-0.5">
+                      Review student photos using bags outside partner stores. Send Eco Points or ask for their bank account to transfer money.
+                    </p>
+                  </div>
+                  <div className="text-xs font-extrabold text-[#186049] shrink-0">
+                    {pendingOrReplyCount} need action
+                  </div>
+                </div>
+
+                {/* Filter Buttons */}
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'needs_action', label: `Needs Action (${allBagProofs.filter((p) => p.status === 'pending' || p.status === 'bank_submitted' || p.status === 'bank_requested').length})` },
+                      { id: 'all', label: `All (${allBagProofs.length})` },
+                      { id: 'points', label: 'Points Awarded' },
+                      { id: 'cash', label: 'Bank & Cash' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setProofFilter(f.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                        proofFilter === f.id
+                          ? 'bg-[#186049] text-white'
+                          : 'bg-white border border-[#E2DEC2] text-[#2D3E35] hover:bg-[#def3e3]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                {visibleProofs.length === 0 ? (
+                  <div className="py-10 px-4 text-center rounded-2xl bg-white border border-[#E2DEC2]">
+                    <Camera className="w-8 h-8 text-[#707974] mx-auto mb-2" />
+                    <p className="text-xs font-bold text-[#14261C]">No submissions in this view</p>
+                    <p className="text-[11px] text-[#707974] mt-1">
+                      When students send photos of using their reusable bag outside partner stores, they appear here in real time.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {visibleProofs.map((proof) => {
+                      const tierDefaultPts =
+                        proof.loadTier === 'small'
+                          ? '25'
+                          : proof.loadTier === 'two_full'
+                          ? '150'
+                          : '50';
+                      const tierDefaultCash =
+                        proof.loadTier === 'small'
+                          ? 'RM 1'
+                          : proof.loadTier === 'two_full'
+                          ? 'RM 15'
+                          : 'RM 5';
+                      const tierSummaryLabel =
+                        proof.loadTier === 'small'
+                          ? 'Small (RM 1)'
+                          : proof.loadTier === 'two_full'
+                          ? '2 Full Bags (RM 15)'
+                          : 'Medium (RM 5)';
+
+                      const ptsValue = proofPointsMap[proof.id] ?? tierDefaultPts;
+                      const cashValue =
+                        proofCashAmountMap[proof.id] ?? (proof.cashAmountLabel || tierDefaultCash);
+                      const noteValue = proofNoteMap[proof.id] ?? '';
+                      const isBusy = proofBusyId === proof.id;
+
+                      return (
+                        <div
+                          key={proof.id}
+                          className={`rounded-2xl border p-4 space-y-3 ${
+                            proof.status === 'bank_submitted'
+                              ? 'bg-[#ECE8AF]/45 border-[#D98327]'
+                              : 'bg-white border-[#E2DEC2]'
+                          }`}
+                        >
+                          <div className="flex gap-3.5 items-start">
+                            <button
+                              type="button"
+                              onClick={() => setZoomedProofPhoto(proof)}
+                              className="w-24 h-24 rounded-xl overflow-hidden border border-[#E2DEC2] shrink-0 hover:opacity-90 transition-opacity"
+                              title="Tap to enlarge photo"
+                            >
+                              <img
+                                src={proof.photoDataUrl}
+                                alt={proof.placeName}
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-2 flex-wrap">
+                                <div>
+                                  <h4 className="text-sm font-extrabold text-[#14261C]">
+                                    {proof.placeName}
+                                  </h4>
+                                  <p className="text-[11px] font-semibold text-[#186049]">
+                                    {proof.studentName} · {proof.studentId}
+                                  </p>
+                                  {proof.userEmail && (
+                                    <p className="text-[10px] text-[#707974] truncate">
+                                      {proof.userEmail}
+                                    </p>
+                                  )}
+                                </div>
+                                <span className="text-[11px] font-bold text-[#2D3E35]">
+                                  {proof.status === 'pending' && 'Pending'}
+                                  {proof.status === 'points_awarded' && `+${proof.awardedPoints} Pts Sent`}
+                                  {proof.status === 'bank_requested' && `Waiting Bank (${proof.cashAmountLabel})`}
+                                  {proof.status === 'bank_submitted' && 'Bank Ready to Pay'}
+                                  {proof.status === 'cash_sent' && `Cash Sent (${proof.cashAmountLabel})`}
+                                  {proof.status === 'declined' && 'Declined'}
+                                </span>
+                              </div>
+
+                              <p className="text-xs text-[#2D3E35] mt-1.5 leading-snug">
+                                {proof.caption}
+                              </p>
+                              <p className="text-[11px] font-bold mt-1 text-[#14261C]">
+                                Wants:{' '}
+                                <span className={proof.rewardPreference === 'money' ? 'text-[#D98327]' : 'text-[#186049]'}>
+                                  {proof.rewardPreference === 'money' ? 'Money (Cash)' : 'Eco Points'}
+                                </span>
+                                {proof.loadTier && (
+                                  <span className="text-[#2D3E35]">
+                                    {' · '}
+                                    {tierSummaryLabel}
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-[10px] text-[#707974] mt-0.5">
+                                Submitted {new Date(proof.createdAt).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Submitted Bank Details Card */}
+                          {(proof.status === 'bank_submitted' || proof.status === 'cash_sent') && proof.bankName && (
+                            <div className="rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] p-3 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-extrabold text-[#186049] flex items-center gap-1.5">
+                                  <Landmark className="w-3.5 h-3.5 text-[#D98327]" />
+                                  User Bank Account Details ({proof.cashAmountLabel || 'Cash'})
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(proof.accountNumber);
+                                    showToast(`Copied account number ${proof.accountNumber}`, 'success');
+                                  }}
+                                  className="px-2.5 py-1 rounded-full bg-[#def3e3] text-[#186049] text-[10px] font-bold flex items-center gap-1"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                  Copy Acct #
+                                </button>
+                              </div>
+                              <p className="text-xs text-[#14261C]">
+                                <strong>Bank:</strong> {proof.bankName} · <strong>Name:</strong> {proof.accountHolderName}
+                              </p>
+                              <p className="text-xs font-mono font-bold text-[#186049]">
+                                Account #: {proof.accountNumber}
+                              </p>
+                              {proof.bankNote && (
+                                <p className="text-[11px] text-[#2D3E35]">
+                                  <strong>Note:</strong> {proof.bankNote}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Admin Action Controls */}
+                          {(proof.status === 'pending' || proof.status === 'bank_submitted' || proof.status === 'bank_requested') && (
+                            <div className="pt-2 border-t border-[#E2DEC2] space-y-2.5">
+                              <input
+                                type="text"
+                                maxLength={200}
+                                value={noteValue}
+                                onChange={(e) =>
+                                  setProofNoteMap((prev) => ({ ...prev, [proof.id]: e.target.value }))
+                                }
+                                placeholder="Optional message to student (e.g. Great bag photo! / Transfer ref #123)"
+                                className="w-full h-9 px-3 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs"
+                              />
+
+                              {proof.status === 'bank_submitted' ? (
+                                <div className="flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={async () => {
+                                      setProofBusyId(proof.id);
+                                      await adminMarkProofCashSent(proof.id, noteValue);
+                                      setProofBusyId(null);
+                                    }}
+                                    className="flex-1 min-h-[42px] px-4 py-2 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
+                                  >
+                                    <CheckCircle2 className="w-4 h-4 text-[#93d8bb]" />
+                                    <span>Mark Money Sent ({proof.cashAmountLabel || 'Paid'})</span>
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  {/* Option A: Send Points */}
+                                  <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] space-y-2">
+                                    <div className="flex items-center justify-between gap-1.5">
+                                      <span className="text-[11px] font-extrabold text-[#186049] flex items-center gap-1">
+                                        <Coins className="w-3.5 h-3.5 text-[#D98327]" />
+                                        Send Eco Points
+                                      </span>
+                                      <div className="flex gap-1">
+                                        {[25, 50, 150].map((preset) => (
+                                          <button
+                                            key={preset}
+                                            type="button"
+                                            onClick={() =>
+                                              setProofPointsMap((prev) => ({
+                                                ...prev,
+                                                [proof.id]: String(preset),
+                                              }))
+                                            }
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                              ptsValue === String(preset)
+                                                ? 'bg-[#186049] text-white'
+                                                : 'bg-white border border-[#E2DEC2] text-[#2D3E35]'
+                                            }`}
+                                          >
+                                            +{preset}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <div className="flex gap-1.5">
+                                      <input
+                                        type="number"
+                                        min={1}
+                                        max={5000}
+                                        value={ptsValue}
+                                        onChange={(e) =>
+                                          setProofPointsMap((prev) => ({
+                                            ...prev,
+                                            [proof.id]: e.target.value,
+                                          }))
+                                        }
+                                        className="w-20 h-9 px-2.5 rounded-xl bg-white border border-[#E2DEC2] text-xs font-bold"
+                                      />
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={async () => {
+                                          setProofBusyId(proof.id);
+                                          await adminAwardPointsForProof(
+                                            proof.id,
+                                            Number(ptsValue),
+                                            noteValue
+                                          );
+                                          setProofBusyId(null);
+                                        }}
+                                        className="flex-1 h-9 px-3 rounded-xl bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold"
+                                      >
+                                        {isBusy ? 'Sending...' : 'Send Points'}
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {/* Option B: Ask for Bank Account (Cash) */}
+                                  <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] space-y-2">
+                                    <div className="flex items-center justify-between gap-1.5">
+                                      <span className="text-[11px] font-extrabold text-[#D98327] flex items-center gap-1">
+                                        <Landmark className="w-3.5 h-3.5" />
+                                        Ask Bank (RM)
+                                      </span>
+                                      <div className="flex gap-1">
+                                        {['RM 1', 'RM 5', 'RM 15'].map((preset) => (
+                                          <button
+                                            key={preset}
+                                            type="button"
+                                            onClick={() =>
+                                              setProofCashAmountMap((prev) => ({
+                                                ...prev,
+                                                [proof.id]: preset,
+                                              }))
+                                            }
+                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                              cashValue === preset
+                                                ? 'bg-[#D98327] text-white'
+                                                : 'bg-white border border-[#E2DEC2] text-[#2D3E35]'
+                                            }`}
+                                          >
+                                            {preset}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <div className="flex gap-1.5">
+                                      <input
+                                        type="text"
+                                        maxLength={40}
+                                        value={cashValue}
+                                        onChange={(e) =>
+                                          setProofCashAmountMap((prev) => ({
+                                            ...prev,
+                                            [proof.id]: e.target.value,
+                                          }))
+                                        }
+                                        placeholder="RM 5"
+                                        className="w-24 h-9 px-2.5 rounded-xl bg-white border border-[#E2DEC2] text-xs font-bold"
+                                      />
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={async () => {
+                                          setProofBusyId(proof.id);
+                                          await adminRequestBankForProof(
+                                            proof.id,
+                                            cashValue,
+                                            noteValue
+                                          );
+                                          setProofBusyId(null);
+                                        }}
+                                        className="flex-1 h-9 px-3 rounded-xl bg-[#D98327] hover:bg-[#b56a1d] text-white text-xs font-bold"
+                                      >
+                                        {proof.status === 'bank_requested' ? 'Update Request' : 'Ask Bank Info'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+
+                              {proof.status === 'pending' && (
+                                <div className="flex justify-end">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={async () => {
+                                      setProofBusyId(proof.id);
+                                      await adminDeclineBagProof(proof.id, noteValue);
+                                      setProofBusyId(null);
+                                    }}
+                                    className="px-3 py-1.5 rounded-full text-[11px] font-bold text-[#ba1a1a] hover:bg-[#ffdad6]/50"
+                                  >
+                                    Decline Photo
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Full-size Photo Lightbox */}
+                {zoomedProofPhoto && (
+                  <div
+                    className="fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4"
+                    onClick={() => setZoomedProofPhoto(null)}
+                  >
+                    <div
+                      className="relative max-w-lg w-full rounded-2xl overflow-hidden bg-[#14261C] border border-white/15"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <img
+                        src={zoomedProofPhoto.photoDataUrl}
+                        alt={zoomedProofPhoto.placeName}
+                        className="w-full max-h-[75vh] object-contain bg-black"
+                      />
+                      <div className="p-3.5 text-white flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-extrabold">{zoomedProofPhoto.placeName}</p>
+                          <p className="text-[11px] text-[#93d8bb]">
+                            {zoomedProofPhoto.studentName} · {zoomedProofPhoto.caption}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setZoomedProofPhoto(null)}
+                          className="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white"
+                          aria-label="Close zoomed photo"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* TAB 0: REAL CASHIER POS SCANNER & DISCOUNT VERIFICATION */}
           {activeTab === 'cashier' && (
             <div className="space-y-4">

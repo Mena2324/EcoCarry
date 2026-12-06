@@ -146,6 +146,96 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["name", "shortName", "zone", "address", "hours", "is24Hours", "distanceMeters", "coordinates", "bagInventory", "returnBinCapacityPercent", "features"]
+    },
+    "collaborationOffer": {
+      "title": "CollaborationOffer",
+      "description": "Campus & partner store collaboration offer shown on HomeView",
+      "type": "object",
+      "properties": {
+        "partnerName": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 300 },
+        "discountBadge": { "type": "string", "maxLength": 30 },
+        "promoCode": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 120 },
+        "requirement": { "type": "string", "maxLength": 140 },
+        "validUntil": { "type": "string", "maxLength": 60 },
+        "accentTone": { "type": "string", "enum": ["forest", "amber", "sage"] },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["partnerName", "title", "description", "discountBadge", "promoCode", "location", "requirement", "validUntil", "accentTone", "isActive"]
+    },
+    "weeklyStory": {
+      "title": "WeeklyEcoStory",
+      "description": "Admin-curated weekly eco character video/thought shown when opening the app",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 100 },
+        "characterName": { "type": "string", "maxLength": 60 },
+        "thoughtOfTheWeek": { "type": "string", "maxLength": 240 },
+        "impactFact": { "type": "string", "maxLength": 200 },
+        "weekLabel": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["title", "characterName", "thoughtOfTheWeek", "impactFact", "weekLabel", "isActive"]
+    },
+    "bagProof": {
+      "title": "BagUsageProof",
+      "description": "Photo proof submitted by a user using their reusable bag outside collaboration stores, with optional admin point award or bank cash payout flow",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "studentId": { "type": "string", "maxLength": 50 },
+        "userEmail": { "type": "string", "maxLength": 100 },
+        "placeName": { "type": "string", "maxLength": 120 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "photoDataUrl": { "type": "string", "maxLength": 350000 },
+        "rewardPreference": {
+          "type": "string",
+          "enum": ["points", "money"]
+        },
+        "loadTier": {
+          "type": "string",
+          "enum": ["small", "medium", "two_full"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "points_awarded", "bank_requested", "bank_submitted", "cash_sent", "declined"]
+        },
+        "awardedPoints": { "type": "number" },
+        "cashAmountLabel": { "type": "string", "maxLength": 40 },
+        "adminMessage": { "type": "string", "maxLength": 240 },
+        "bankName": { "type": "string", "maxLength": 80 },
+        "accountHolderName": { "type": "string", "maxLength": 100 },
+        "accountNumber": { "type": "string", "maxLength": 50 },
+        "bankNote": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "maxLength": 60 }
+      },
+      "required": [
+        "id",
+        "userId",
+        "studentName",
+        "studentId",
+        "userEmail",
+        "placeName",
+        "caption",
+        "photoDataUrl",
+        "status",
+        "awardedPoints",
+        "cashAmountLabel",
+        "adminMessage",
+        "bankName",
+        "accountHolderName",
+        "accountNumber",
+        "bankNote",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -164,6 +254,18 @@
     "/stations/{stationId}": {
       "schema": "station",
       "description": "Participating campus store locations where users can scan QR, redeem discounts, and borrow/return bags"
+    },
+    "/offers/{offerId}": {
+      "schema": "collaborationOffer",
+      "description": "Partner collaboration offers featured on the Home page"
+    },
+    "/weekly_stories/{storyId}": {
+      "schema": "weeklyStory",
+      "description": "Custom weekly eco thoughts and story overrides managed by admin"
+    },
+    "/bag_proofs/{proofId}": {
+      "schema": "bagProof",
+      "description": "User photo proofs of using EcoCarry bags outside partner stores and private bank payout requests (strictly owner + admin readable)"
     },
     "/users/{userId}": {
       "schema": "user",

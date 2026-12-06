@@ -26,6 +26,10 @@ import {
   serverTimestamp,
   increment,
   Timestamp,
+  query,
+  where,
+  orderBy,
+  limit,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -56,6 +60,10 @@ export {
   serverTimestamp,
   increment,
   Timestamp,
+  query,
+  where,
+  orderBy,
+  limit,
 };
 
 export type { FirebaseUser };

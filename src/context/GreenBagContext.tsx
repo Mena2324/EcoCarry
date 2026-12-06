@@ -23,6 +23,9 @@ import {
   runTransaction,
   serverTimestamp,
   increment,
+  query,
+  where,
+  limit,
   FirebaseUser,
   handleFirestoreError,
   OperationType,
@@ -39,6 +42,10 @@ import {
   RewardVoucher,
   ActivityLog,
   CampusEcoEvent,
+  CollaborationOffer,
+  WeeklyEcoStory,
+  BagUsageProof,
+  BagProofRewardPreference,
 } from '../types/greenbag';
 import {
   INITIAL_USER,
@@ -49,6 +56,8 @@ import {
   INITIAL_GLOBAL_BAGS,
   INITIAL_DEV_ACCOUNTS,
   INITIAL_CAMPUS_EVENTS,
+  INITIAL_COLLABORATION_OFFERS,
+  WEEKLY_ECO_STORIES,
   CASHIER_REPEAT_QR_ID,
   CASHIER_REPEAT_QR_TOKEN,
   DevAccount,
@@ -119,6 +128,51 @@ interface GreenBagContextType {
   addStation: (stationData: Omit<Station, 'id'>) => Promise<boolean>;
   updateStation: (stationId: string, stationData: Omit<Station, 'id'>) => Promise<boolean>;
   deleteStation: (stationId: string) => Promise<boolean>;
+  offers: CollaborationOffer[];
+  addOffer: (offerData: Omit<CollaborationOffer, 'id'>) => Promise<boolean>;
+  updateOffer: (offerId: string, offerData: Omit<CollaborationOffer, 'id'>) => Promise<boolean>;
+  deleteOffer: (offerId: string) => Promise<boolean>;
+  weeklyStories: WeeklyEcoStory[];
+  currentWeeklyStory: WeeklyEcoStory;
+  isWeeklyStoryOpen: boolean;
+  setIsWeeklyStoryOpen: (open: boolean) => void;
+  hasCustomWeeklyStory: boolean;
+  saveCustomWeeklyStory: (story: {
+    title: string;
+    characterName: string;
+    thoughtOfTheWeek: string;
+    impactFact: string;
+    weekLabel: string;
+  }) => Promise<boolean>;
+  clearCustomWeeklyStory: () => Promise<boolean>;
+  markWeeklyStorySeen: () => void;
+  myBagProofs: BagUsageProof[];
+  allBagProofs: BagUsageProof[];
+  isBagProofModalOpen: boolean;
+  setIsBagProofModalOpen: (open: boolean) => void;
+  selectedProofIdForBank: string | null;
+  setSelectedProofIdForBank: (id: string | null) => void;
+  devConsoleInitialTab: 'cashier' | 'proofs' | 'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing';
+  setDevConsoleInitialTab: (tab: 'cashier' | 'proofs' | 'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing') => void;
+  submitBagUsageProof: (data: {
+    placeName: string;
+    caption: string;
+    photoDataUrl: string;
+    rewardPreference: BagProofRewardPreference;
+  }) => Promise<boolean>;
+  submitBankDetailsForProof: (
+    proofId: string,
+    bank: {
+      bankName: string;
+      accountHolderName: string;
+      accountNumber: string;
+      bankNote: string;
+    }
+  ) => Promise<boolean>;
+  adminAwardPointsForProof: (proofId: string, points: number, message?: string) => Promise<boolean>;
+  adminRequestBankForProof: (proofId: string, cashAmountLabel: string, message?: string) => Promise<boolean>;
+  adminMarkProofCashSent: (proofId: string, message?: string) => Promise<boolean>;
+  adminDeclineBagProof: (proofId: string, reason?: string) => Promise<boolean>;
   toastMessage: { text: string; type: 'success' | 'info' | 'warning' } | null;
   showToast: (text: string, type?: 'success' | 'info' | 'warning') => void;
   borrowBag: (stationId: string, bagId: string, scannedQrToken?: string) => Promise<boolean>;
@@ -173,9 +227,19 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Active bags borrowed by current user
   const [activeBags, setActiveBags] = useState<ActiveBag[]>([]);
 
-  // Stations, Rewards, Badges
+  // Stations, Collaboration Offers, Rewards, Badges
   const [stations, setStations] = useState<Station[]>(INITIAL_STATIONS);
   const [stationsInitializedInDb, setStationsInitializedInDb] = useState<boolean>(false);
+  const [offers, setOffers] = useState<CollaborationOffer[]>(INITIAL_COLLABORATION_OFFERS);
+  const [offersInitializedInDb, setOffersInitializedInDb] = useState<boolean>(false);
+  const [customWeeklyOverride, setCustomWeeklyOverride] = useState<{
+    title: string;
+    characterName: string;
+    thoughtOfTheWeek: string;
+    impactFact: string;
+    weekLabel: string;
+  } | null>(null);
+  const [isWeeklyStoryOpen, setIsWeeklyStoryOpen] = useState<boolean>(false);
   const [rewards, setRewards] = useState<Reward[]>(INITIAL_REWARDS);
   const [badges, setBadges] = useState<EcoBadge[]>(INITIAL_BADGES);
 
@@ -223,6 +287,13 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isPrivacyNoticeOpen, setIsPrivacyNoticeOpen] = useState<boolean>(false);
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState<boolean>(false);
   const [isDevConsoleOpen, setIsDevConsoleOpen] = useState<boolean>(false);
+  const [devConsoleInitialTab, setDevConsoleInitialTab] = useState<
+    'cashier' | 'proofs' | 'events' | 'report' | 'accounts' | 'loans' | 'export' | 'testing'
+  >('cashier');
+  const [myBagProofs, setMyBagProofs] = useState<BagUsageProof[]>([]);
+  const [allBagProofs, setAllBagProofs] = useState<BagUsageProof[]>([]);
+  const [isBagProofModalOpen, setIsBagProofModalOpen] = useState<boolean>(false);
+  const [selectedProofIdForBank, setSelectedProofIdForBank] = useState<string | null>(null);
   const [devAccounts, setDevAccounts] = useState<DevAccount[]>(INITIAL_DEV_ACCOUNTS);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'info' | 'warning' } | null>(null);
 
@@ -244,6 +315,69 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setToastMessage((prev) => (prev?.text === text ? null : prev));
     }, 4500);
   };
+
+  // Compute ISO Week Number & Year Key (resets automatically every Monday!)
+  const getCurrentIsoWeekInfo = () => {
+    const now = new Date();
+    const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+    return { weekNo, weekKey: `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}` };
+  };
+
+  const { weekNo: currentIsoWeekNumber, weekKey: currentWeekKey } = getCurrentIsoWeekInfo();
+
+  const weeklyStories: WeeklyEcoStory[] = React.useMemo(() => {
+    if (!customWeeklyOverride) return WEEKLY_ECO_STORIES;
+    const baseEpisode = WEEKLY_ECO_STORIES[(currentIsoWeekNumber - 1) % WEEKLY_ECO_STORIES.length];
+    const customEpisode: WeeklyEcoStory = {
+      ...baseEpisode,
+      id: 'week-custom-featured',
+      weekNumber: 0,
+      weekLabel: customWeeklyOverride.weekLabel || `Week ${currentIsoWeekNumber} · Featured`,
+      characterName: customWeeklyOverride.characterName,
+      title: customWeeklyOverride.title,
+      thoughtOfTheWeek: customWeeklyOverride.thoughtOfTheWeek,
+      impactFact: customWeeklyOverride.impactFact,
+    };
+    return [customEpisode, ...WEEKLY_ECO_STORIES];
+  }, [customWeeklyOverride, currentIsoWeekNumber]);
+
+  const currentWeeklyStory: WeeklyEcoStory = React.useMemo(() => {
+    if (customWeeklyOverride && weeklyStories.length > 0) {
+      return weeklyStories[0];
+    }
+    const idx = Math.max(0, (currentIsoWeekNumber - 1) % WEEKLY_ECO_STORIES.length);
+    return WEEKLY_ECO_STORIES[idx] || WEEKLY_ECO_STORIES[0];
+  }, [customWeeklyOverride, weeklyStories, currentIsoWeekNumber]);
+
+  const markWeeklyStorySeen = () => {
+    try {
+      const uid = firebaseUser?.uid || 'guest';
+      localStorage.setItem(`ecocarry_weekly_story_seen_${uid}_${currentWeekKey}`, '1');
+    } catch {
+      // ignore
+    }
+  };
+
+  // Auto-open the Weekly Eco Story once per week when the user opens the app on their phone
+  useEffect(() => {
+    if (!isAuthenticated || !firebaseUser?.uid) return;
+    const storageKey = `ecocarry_weekly_story_seen_${firebaseUser.uid}_${currentWeekKey}`;
+    try {
+      const alreadySeen = localStorage.getItem(storageKey);
+      if (!alreadySeen) {
+        const timer = setTimeout(() => {
+          setIsWeeklyStoryOpen(true);
+        }, 550);
+        return () => clearTimeout(timer);
+      }
+    } catch {
+      // ignore
+    }
+  }, [isAuthenticated, firebaseUser?.uid, currentWeekKey]);
 
   const triggerConfetti = () => {
     try {
@@ -396,12 +530,90 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     );
 
+    // Real-time listener for Partner Collaboration Offers (/offers + /campus/offers_meta)
+    let offersMetaInitialized = false;
+    let latestLiveOffers: CollaborationOffer[] | null = null;
+
+    const applyOffersSnapshot = () => {
+      if (latestLiveOffers === null) return;
+      if (latestLiveOffers.length > 0 || offersMetaInitialized) {
+        setOffers(latestLiveOffers);
+      } else {
+        setOffers(INITIAL_COLLABORATION_OFFERS);
+      }
+    };
+
+    const unsubOffersMeta = onSnapshot(
+      doc(db, 'campus', 'offers_meta'),
+      (metaSnap) => {
+        offersMetaInitialized = metaSnap.exists() && Boolean(metaSnap.data()?.initialized);
+        setOffersInitializedInDb(offersMetaInitialized);
+        applyOffersSnapshot();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'campus/offers_meta');
+      }
+    );
+
+    const unsubOffers = onSnapshot(
+      collection(db, 'offers'),
+      (snapshot) => {
+        latestLiveOffers = snapshot.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            partnerName: String(data.partnerName || 'Campus Partner'),
+            title: String(data.title || 'EcoCarry Offer'),
+            description: String(data.description || ''),
+            discountBadge: String(data.discountBadge || 'ECO PERK'),
+            promoCode: String(data.promoCode || 'ECOCARRY'),
+            location: String(data.location || 'APU Campus'),
+            requirement: String(data.requirement || 'Show EcoCarry App'),
+            validUntil: String(data.validUntil || 'Valid all semester'),
+            accentTone: (['forest', 'amber', 'sage'].includes(data.accentTone)
+              ? data.accentTone
+              : 'forest') as CollaborationOffer['accentTone'],
+            isActive: data.isActive !== false,
+          };
+        });
+        applyOffersSnapshot();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'offers');
+      }
+    );
+
+    // Real-time listener for Admin-curated Weekly Eco Story override (/weekly_stories/featured)
+    const unsubWeeklyStory = onSnapshot(
+      doc(db, 'weekly_stories', 'featured'),
+      (docSnap) => {
+        if (docSnap.exists() && docSnap.data()?.isActive !== false) {
+          const data = docSnap.data();
+          setCustomWeeklyOverride({
+            title: String(data.title || ''),
+            characterName: String(data.characterName || 'Maya & Leo'),
+            thoughtOfTheWeek: String(data.thoughtOfTheWeek || ''),
+            impactFact: String(data.impactFact || ''),
+            weekLabel: String(data.weekLabel || 'Featured Thought'),
+          });
+        } else {
+          setCustomWeeklyOverride(null);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'weekly_stories/featured');
+      }
+    );
+
     return () => {
       unsubGlobalBags();
       unsubStationsMeta();
       unsubStations();
       unsubCampus();
       unsubEvents();
+      unsubOffersMeta();
+      unsubOffers();
+      unsubWeeklyStory();
     };
   }, []);
 
@@ -571,11 +783,71 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setActiveBags([]);
         setActivities([]);
         setUserVouchers([]);
+        setMyBagProofs([]);
+        setAllBagProofs([]);
       }
     });
 
     return () => unsubscribeAuth();
   }, []);
+
+  // 2b. Real-time listener for Outside-Partner Bag Photo Proofs (/bag_proofs)
+  useEffect(() => {
+    if (!isAuthenticated || !firebaseUser?.uid) {
+      setMyBagProofs([]);
+      setAllBagProofs([]);
+      return;
+    }
+
+    const myProofsQuery = query(
+      collection(db, 'bag_proofs'),
+      where('userId', '==', firebaseUser.uid),
+      limit(25)
+    );
+
+    const unsubMyProofs = onSnapshot(
+      myProofsQuery,
+      (snapshot) => {
+        const list: BagUsageProof[] = snapshot.docs
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<BagUsageProof, 'id'>),
+          }))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        setMyBagProofs(list);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'bag_proofs/my');
+      }
+    );
+
+    let unsubAllProofs: (() => void) | null = null;
+    if (isCurrentUserAdmin) {
+      const adminProofsQuery = query(collection(db, 'bag_proofs'), limit(50));
+      unsubAllProofs = onSnapshot(
+        adminProofsQuery,
+        (snapshot) => {
+          const list: BagUsageProof[] = snapshot.docs
+            .map((d) => ({
+              id: d.id,
+              ...(d.data() as Omit<BagUsageProof, 'id'>),
+            }))
+            .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          setAllBagProofs(list);
+        },
+        (error) => {
+          handleFirestoreError(error, OperationType.LIST, 'bag_proofs/admin');
+        }
+      );
+    } else {
+      setAllBagProofs([]);
+    }
+
+    return () => {
+      unsubMyProofs();
+      if (unsubAllProofs) unsubAllProofs();
+    };
+  }, [isAuthenticated, firebaseUser?.uid, isCurrentUserAdmin]);
 
   // 3. Real Firebase Auth Operations ONLY (NO MOCK / NO FALLBACK)
   const loginWithGoogle = async () => {
@@ -1913,6 +2185,435 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  // --- Admin Partner Collaboration Offers Management (Firestore /offers) ---
+  const sanitizeOfferPayload = (offerId: string, data: Omit<CollaborationOffer, 'id'>) => {
+    const allowedTones: CollaborationOffer['accentTone'][] = ['forest', 'amber', 'sage'];
+    return {
+      id: offerId,
+      partnerName: (data.partnerName || '').trim().slice(0, 80),
+      title: (data.title || '').trim().slice(0, 100),
+      description: (data.description || '').trim().slice(0, 300),
+      discountBadge: (data.discountBadge || 'ECO PERK').trim().slice(0, 30),
+      promoCode: (data.promoCode || 'ECOCARRY').trim().toUpperCase().slice(0, 40),
+      location: (data.location || 'APU Campus').trim().slice(0, 120),
+      requirement: (data.requirement || 'Show EcoCarry Bag').trim().slice(0, 140),
+      validUntil: (data.validUntil || 'Valid all semester').trim().slice(0, 60),
+      accentTone: allowedTones.includes(data.accentTone) ? data.accentTone : 'forest',
+      isActive: data.isActive !== false,
+      updatedAt: new Date().toISOString(),
+    };
+  };
+
+  const ensureOffersSeededInFirestore = async (excludeId?: string) => {
+    if (offersInitializedInDb) return;
+    const metaRef = doc(db, 'campus', 'offers_meta');
+    const metaSnap = await getDoc(metaRef);
+    if (metaSnap.exists() && metaSnap.data()?.initialized) {
+      setOffersInitializedInDb(true);
+      return;
+    }
+
+    const existingSnap = await getDocs(collection(db, 'offers'));
+    const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+    for (const offer of INITIAL_COLLABORATION_OFFERS) {
+      if (offer.id === excludeId || existingIds.has(offer.id)) continue;
+      const { id, ...rest } = offer;
+      await setDoc(doc(db, 'offers', id), sanitizeOfferPayload(id, rest));
+    }
+    await setDoc(
+      metaRef,
+      { initialized: true, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    setOffersInitializedInDb(true);
+  };
+
+  const addOffer = async (offerData: Omit<CollaborationOffer, 'id'>): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can add collaboration offers.', 'warning');
+      return false;
+    }
+    if (!offerData.partnerName.trim() || !offerData.title.trim()) {
+      showToast('Please enter partner name and offer title.', 'warning');
+      return false;
+    }
+    try {
+      await ensureOffersSeededInFirestore();
+      const offerId = `offer-${Date.now()}`;
+      const payload = sanitizeOfferPayload(offerId, offerData);
+      await setDoc(doc(db, 'offers', offerId), {
+        ...payload,
+        createdAt: new Date().toISOString(),
+      });
+      showToast(`Published collaboration offer with ${payload.partnerName}!`, 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, 'offers');
+      showToast('Failed to publish collaboration offer.', 'warning');
+      return false;
+    }
+  };
+
+  const updateOffer = async (
+    offerId: string,
+    offerData: Omit<CollaborationOffer, 'id'>
+  ): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can edit collaboration offers.', 'warning');
+      return false;
+    }
+    if (!offerData.partnerName.trim() || !offerData.title.trim()) {
+      showToast('Please enter partner name and offer title.', 'warning');
+      return false;
+    }
+    try {
+      await ensureOffersSeededInFirestore();
+      const payload = sanitizeOfferPayload(offerId, offerData);
+      await setDoc(doc(db, 'offers', offerId), payload, { merge: true });
+      showToast(`Updated ${payload.partnerName} offer!`, 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `offers/${offerId}`);
+      showToast('Failed to update collaboration offer.', 'warning');
+      return false;
+    }
+  };
+
+  const deleteOffer = async (offerId: string): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can remove collaboration offers.', 'warning');
+      return false;
+    }
+    try {
+      await ensureOffersSeededInFirestore(offerId);
+      await deleteDoc(doc(db, 'offers', offerId));
+      showToast('Collaboration offer removed.', 'info');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `offers/${offerId}`);
+      showToast('Failed to remove collaboration offer.', 'warning');
+      return false;
+    }
+  };
+
+  // --- Admin Weekly Eco Story / Thought Customization ---
+  const saveCustomWeeklyStory = async (story: {
+    title: string;
+    characterName: string;
+    thoughtOfTheWeek: string;
+    impactFact: string;
+    weekLabel: string;
+  }): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can customize the Weekly Eco Story.', 'warning');
+      return false;
+    }
+    if (!story.title.trim() || !story.thoughtOfTheWeek.trim()) {
+      showToast('Please provide a story title and thought of the week.', 'warning');
+      return false;
+    }
+    try {
+      await setDoc(doc(db, 'weekly_stories', 'featured'), {
+        id: 'featured',
+        title: story.title.trim().slice(0, 100),
+        characterName: (story.characterName.trim() || 'Maya & Leo').slice(0, 60),
+        thoughtOfTheWeek: story.thoughtOfTheWeek.trim().slice(0, 240),
+        impactFact: (story.impactFact.trim() || '1 reusable tote replaces 300+ plastic bags a year.').slice(0, 200),
+        weekLabel: (story.weekLabel.trim() || 'This Week · Featured Thought').slice(0, 40),
+        isActive: true,
+        updatedAt: new Date().toISOString(),
+      });
+      showToast('Custom Weekly Eco Story published for all users!', 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'weekly_stories/featured');
+      showToast('Could not save weekly story.', 'warning');
+      return false;
+    }
+  };
+
+  const clearCustomWeeklyStory = async (): Promise<boolean> => {
+    if (!isCurrentUserAdmin) return false;
+    try {
+      await deleteDoc(doc(db, 'weekly_stories', 'featured'));
+      showToast('Switched back to automatic weekly episodes.', 'info');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'weekly_stories/featured');
+      return false;
+    }
+  };
+
+  // --- Outside-Partner Bag Usage Photo Proofs & Cash/Points Rewards ---
+  const submitBagUsageProof = async (data: {
+    placeName: string;
+    caption: string;
+    photoDataUrl: string;
+    rewardPreference: BagProofRewardPreference;
+  }): Promise<boolean> => {
+    if (!firebaseUser) {
+      showToast('Please sign in to submit a photo proof.', 'warning');
+      return false;
+    }
+    const cleanPlace = data.placeName.trim().slice(0, 120);
+    const cleanCaption = data.caption.trim().slice(0, 300);
+    const cleanPhoto = data.photoDataUrl.trim();
+    const rewardPreference: BagProofRewardPreference =
+      data.rewardPreference === 'money' ? 'money' : 'points';
+
+    if (!cleanPlace) {
+      showToast('Please enter the store or place name where you used your bag.', 'warning');
+      return false;
+    }
+    if (
+      !cleanPhoto ||
+      cleanPhoto.length > 350000 ||
+      !/^data:image\/(jpeg|jpg|png|webp);base64,/.test(cleanPhoto)
+    ) {
+      showToast('Please select a valid photo (JPG/PNG/WebP).', 'warning');
+      return false;
+    }
+
+    const proofId = `proof-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const nowIso = new Date().toISOString();
+
+    const payload: BagUsageProof = {
+      id: proofId,
+      userId: firebaseUser.uid,
+      studentName: (user.studentName || firebaseUser.displayName || 'Eco Student').slice(0, 100),
+      studentId: (user.studentId || 'APU-STUDENT').slice(0, 50),
+      userEmail: (firebaseUser.email || '').slice(0, 100),
+      placeName: cleanPlace,
+      caption: cleanCaption || 'Carried my reusable EcoCarry bag instead of plastic!',
+      photoDataUrl: cleanPhoto,
+      rewardPreference,
+      status: 'pending',
+      awardedPoints: 0,
+      cashAmountLabel: '',
+      adminMessage: '',
+      bankName: '',
+      accountHolderName: '',
+      accountNumber: '',
+      bankNote: '',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    try {
+      await setDoc(doc(db, 'bag_proofs', proofId), payload);
+      showToast(
+        rewardPreference === 'money'
+          ? 'Photo sent! Once verified, admin will request your bank details for your RM payout.'
+          : 'Photo sent! Admin will review it and send your Eco Points soon.',
+        'success'
+      );
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `bag_proofs/${proofId}`);
+      showToast('Could not upload photo proof. Please try again with a smaller image.', 'warning');
+      return false;
+    }
+  };
+
+  const submitBankDetailsForProof = async (
+    proofId: string,
+    bank: {
+      bankName: string;
+      accountHolderName: string;
+      accountNumber: string;
+      bankNote: string;
+    }
+  ): Promise<boolean> => {
+    if (!firebaseUser) return false;
+    const cleanBank = bank.bankName.trim().slice(0, 80);
+    const cleanHolder = bank.accountHolderName.trim().slice(0, 100);
+    const cleanAccount = bank.accountNumber.trim().slice(0, 50);
+    const cleanNote = bank.bankNote.trim().slice(0, 160);
+
+    if (!cleanBank || !cleanHolder || cleanAccount.length < 4) {
+      showToast('Please enter your bank name, account holder name, and valid account number.', 'warning');
+      return false;
+    }
+
+    try {
+      await setDoc(
+        doc(db, 'bag_proofs', proofId),
+        {
+          bankName: cleanBank,
+          accountHolderName: cleanHolder,
+          accountNumber: cleanAccount,
+          bankNote: cleanNote,
+          status: 'bank_submitted',
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      showToast('Bank account details sent securely to admin for transfer!', 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `bag_proofs/${proofId}`);
+      showToast('Could not submit bank details. Please try again.', 'warning');
+      return false;
+    }
+  };
+
+  const adminAwardPointsForProof = async (
+    proofId: string,
+    points: number,
+    message?: string
+  ): Promise<boolean> => {
+    if (!isCurrentUserAdmin || !firebaseUser) return false;
+    const pts = Math.floor(Number(points));
+    if (!Number.isFinite(pts) || pts <= 0 || pts > 5000) {
+      showToast('Enter a valid point amount between 1 and 5000.', 'warning');
+      return false;
+    }
+
+    const proofRef = doc(db, 'bag_proofs', proofId);
+    try {
+      await runTransaction(db, async (transaction) => {
+        const proofSnap = await transaction.get(proofRef);
+        if (!proofSnap.exists()) {
+          throw new Error('Submission not found.');
+        }
+        const proofData = proofSnap.data() as BagUsageProof;
+        const targetUserRef = doc(db, 'users', proofData.userId);
+        const userSnap = await transaction.get(targetUserRef);
+        const currentPts = userSnap.exists() ? Number(userSnap.data().points ?? 0) : 0;
+
+        if (userSnap.exists()) {
+          transaction.update(targetUserRef, {
+            points: currentPts + pts,
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        const actRef = doc(collection(db, 'users', proofData.userId, 'activities'));
+        transaction.set(actRef, {
+          action: `Outside Bag Photo Reward (+${pts} Pts)`,
+          bagNumber: 'PHOTO-PROOF',
+          location: proofData.placeName.slice(0, 100),
+          time: 'Just now',
+          type: 'points',
+          timeServer: serverTimestamp(),
+        });
+
+        transaction.update(proofRef, {
+          status: 'points_awarded',
+          awardedPoints: pts,
+          adminMessage: (
+            message?.trim() ||
+            `Verified! Sent +${pts} Eco Points for using your bag at ${proofData.placeName}.`
+          ).slice(0, 240),
+          updatedAt: new Date().toISOString(),
+        });
+      });
+
+      showToast(`Sent +${pts} Eco Points to student!`, 'success');
+      return true;
+    } catch (err: any) {
+      handleFirestoreError(err, OperationType.UPDATE, `bag_proofs/${proofId}`);
+      showToast(err?.message || 'Failed to award points for photo proof.', 'warning');
+      return false;
+    }
+  };
+
+  const adminRequestBankForProof = async (
+    proofId: string,
+    cashAmountLabel: string,
+    message?: string
+  ): Promise<boolean> => {
+    if (!isCurrentUserAdmin || !firebaseUser) return false;
+    const cleanAmount = (cashAmountLabel.trim() || 'RM 5.00').slice(0, 40);
+    const cleanMessage = (
+      message?.trim() ||
+      `Awesome eco photo! Please enter your bank account details so we can send you ${cleanAmount}.`
+    ).slice(0, 240);
+
+    try {
+      await setDoc(
+        doc(db, 'bag_proofs', proofId),
+        {
+          status: 'bank_requested',
+          cashAmountLabel: cleanAmount,
+          adminMessage: cleanMessage,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      showToast(`Requested bank details from user (${cleanAmount}).`, 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `bag_proofs/${proofId}`);
+      showToast('Could not send bank details request.', 'warning');
+      return false;
+    }
+  };
+
+  const adminMarkProofCashSent = async (proofId: string, message?: string): Promise<boolean> => {
+    if (!isCurrentUserAdmin || !firebaseUser) return false;
+    const proofRef = doc(db, 'bag_proofs', proofId);
+    try {
+      const snap = await getDoc(proofRef);
+      if (!snap.exists()) return false;
+      const proofData = snap.data() as BagUsageProof;
+      const amountText = proofData.cashAmountLabel || 'Cash Reward';
+      const cleanMessage = (
+        message?.trim() || `${amountText} transferred to your bank account. Thank you for saving plastic!`
+      ).slice(0, 240);
+
+      await setDoc(
+        proofRef,
+        {
+          status: 'cash_sent',
+          adminMessage: cleanMessage,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+
+      await setDoc(doc(collection(db, 'users', proofData.userId, 'activities')), {
+        action: `Cash Reward Sent (${amountText})`,
+        bagNumber: 'CASH-REWARD',
+        location: proofData.placeName.slice(0, 100),
+        time: 'Just now',
+        type: 'points',
+        timeServer: serverTimestamp(),
+      });
+
+      showToast(`Marked ${amountText} as sent!`, 'success');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `bag_proofs/${proofId}`);
+      showToast('Failed to update cash transfer status.', 'warning');
+      return false;
+    }
+  };
+
+  const adminDeclineBagProof = async (proofId: string, reason?: string): Promise<boolean> => {
+    if (!isCurrentUserAdmin || !firebaseUser) return false;
+    const cleanReason = (
+      reason?.trim() || 'Could not verify reusable bag in photo. Please upload a clearer photo.'
+    ).slice(0, 240);
+    try {
+      await setDoc(
+        doc(db, 'bag_proofs', proofId),
+        {
+          status: 'declined',
+          adminMessage: cleanReason,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      showToast('Submission marked as declined.', 'info');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `bag_proofs/${proofId}`);
+      showToast('Failed to update submission status.', 'warning');
+      return false;
+    }
+  };
+
   return (
     <GreenBagContext.Provider
       value={{
@@ -1972,6 +2673,32 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         addStation,
         updateStation,
         deleteStation,
+        offers,
+        addOffer,
+        updateOffer,
+        deleteOffer,
+        weeklyStories,
+        currentWeeklyStory,
+        isWeeklyStoryOpen,
+        setIsWeeklyStoryOpen,
+        hasCustomWeeklyStory: Boolean(customWeeklyOverride),
+        saveCustomWeeklyStory,
+        clearCustomWeeklyStory,
+        markWeeklyStorySeen,
+        myBagProofs,
+        allBagProofs,
+        isBagProofModalOpen,
+        setIsBagProofModalOpen,
+        selectedProofIdForBank,
+        setSelectedProofIdForBank,
+        devConsoleInitialTab,
+        setDevConsoleInitialTab,
+        submitBagUsageProof,
+        submitBankDetailsForProof,
+        adminAwardPointsForProof,
+        adminRequestBankForProof,
+        adminMarkProofCashSent,
+        adminDeclineBagProof,
         isAuthenticated,
         loginWithGoogle,
         loginWithEmailPassword,

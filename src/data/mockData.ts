@@ -1,4 +1,19 @@
-import { ActiveBag, Station, Reward, EcoBadge, UserProfile, CampusMetrics, GlobalBag, CampusEcoEvent } from '../types/greenbag';
+import {
+  ActiveBag,
+  Station,
+  Reward,
+  EcoBadge,
+  UserProfile,
+  CampusMetrics,
+  GlobalBag,
+  CampusEcoEvent,
+  CollaborationOffer,
+  WeeklyEcoStory,
+} from '../types/greenbag';
+import storyCampusImg from '../assets/images/story_scene_campus_1796547545219.jpg';
+import storyOceanImg from '../assets/images/story_scene_ocean_1796547545309.jpg';
+import storyGroceriesImg from '../assets/images/story_scene_groceries_1796547546926.jpg';
+import storyPlanetImg from '../assets/images/story_scene_planet_1796547546709.jpg';
 
 export const INITIAL_USER: UserProfile = {
   studentName: 'Eco Student',
@@ -410,4 +425,240 @@ export const INITIAL_DEV_ACCOUNTS: DevAccount[] = [
 
 export const INITIAL_CAMPUS_EVENTS: CampusEcoEvent[] = [];
 
+export const INITIAL_COLLABORATION_OFFERS: CollaborationOffer[] = [
+  {
+    id: 'offer-tealive',
+    partnerName: 'Tealive APU',
+    title: '15% Off Any Handcrafted Drink',
+    description:
+      'Skip the plastic carrier bag at checkout! Show your EcoCarry app or bring a reusable tote to enjoy 15% off your favourite boba or tea.',
+    discountBadge: '15% OFF',
+    promoCode: 'TEALIVE-ECO15',
+    location: 'Student Activity Centre, Level 1',
+    requirement: 'Show EcoCarry bag or active member pass',
+    validUntil: 'Valid all semester',
+    accentTone: 'forest',
+    isActive: true,
+  },
+  {
+    id: 'offer-beanleaf',
+    partnerName: 'APU Bean & Leaf Cafe',
+    title: 'Free Oat Milk Upsize',
+    description:
+      'Order any iced coffee with zero single-use plastic bags and receive a complimentary drink size upgrade on campus.',
+    discountBadge: 'FREE UPSIZE',
+    promoCode: 'BEAN-UPGRADE',
+    location: 'Block E, Central Cafeteria',
+    requirement: 'Scan Cashier QR (GB-1111) today',
+    validUntil: 'Mon – Fri · 8am – 6pm',
+    accentTone: 'amber',
+    isActive: true,
+  },
+  {
+    id: 'offer-bookxcess',
+    partnerName: 'BookXcess Campus Pop-Up',
+    title: 'RM5 Off Books & Stationery',
+    description:
+      'Carry your books home in an EcoCarry canvas tote and unlock RM5 instant savings on purchases of RM25 or more.',
+    discountBadge: 'RM5 OFF',
+    promoCode: 'READ-GREEN5',
+    location: 'Library Ground Floor Atrium',
+    requirement: 'Bring any EcoCarry tote (min. RM25 spend)',
+    validUntil: 'Ends Dec 31, 2026',
+    accentTone: 'sage',
+    isActive: true,
+  },
+  {
+    id: 'offer-juiceworks',
+    partnerName: 'JuiceWorks Campus Kiosk',
+    title: 'RM2 Off Fresh Fruit Smoothies',
+    description:
+      'Refuse plastic takeout bags and celebrate zero-waste campus lunches with RM2 off every tropical smoothie.',
+    discountBadge: 'RM2 OFF',
+    promoCode: 'JUICE-ECO2',
+    location: 'Sports Complex & Arena Lobby',
+    requirement: '50+ Eco Pts or active EcoCarry tote',
+    validUntil: 'Valid daily',
+    accentTone: 'forest',
+    isActive: true,
+  },
+];
 
+export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
+  {
+    id: 'week-1',
+    weekNumber: 1,
+    weekLabel: 'Week 1 · Ocean Guardians',
+    characterName: 'Maya, Leo & Reef the Turtle',
+    title: 'One Refused Plastic Bag Saves a Reef',
+    thoughtOfTheWeek:
+      'Every time you say "No plastic bag, I brought my EcoCarry!", one less drifting bag ever reaches our oceans.',
+    impactFact: '1 reusable cotton bag replaces over 300 single-use plastic bags every year.',
+    scenes: [
+      {
+        id: 'w1-s1',
+        image: storyCampusImg,
+        speaker: 'Maya',
+        caption: '"No plastic bag needed, thanks! Leo and I brought our EcoCarry canvas totes today."',
+        durationMs: 5500,
+        motion: 'zoomIn',
+      },
+      {
+        id: 'w1-s2',
+        image: storyOceanImg,
+        speaker: 'Reef the Sea Turtle',
+        caption: '"Because students choose reusable bags, our coral reefs stay clear, safe, and full of life!"',
+        durationMs: 5500,
+        motion: 'panRight',
+      },
+      {
+        id: 'w1-s3',
+        image: storyGroceriesImg,
+        speaker: 'Leo & Friends',
+        caption: '"Zero flimsy bags tearing on the walk back — our campus lunches and books stay secure."',
+        durationMs: 5500,
+        motion: 'zoomOut',
+      },
+      {
+        id: 'w1-s4',
+        image: storyPlanetImg,
+        speaker: 'EcoCarry Squad',
+        caption: '"Small daily habits build greener cities. Keep carrying reusable — the planet is cheering for you!"',
+        durationMs: 6000,
+        motion: 'panLeft',
+      },
+    ],
+  },
+  {
+    id: 'week-2',
+    weekNumber: 2,
+    weekLabel: 'Week 2 · Campus Habit Makers',
+    characterName: 'Leo & Campus Barista Sam',
+    title: 'How 5 Seconds at Checkout Protects Tomorrow',
+    thoughtOfTheWeek:
+      'A plastic bag is used for 12 minutes, yet lingers for 500 years. Your reusable tote changes that story in 5 seconds.',
+    impactFact: 'Refusing 4 plastic bags a week saves over 2.4 kg of CO₂ emissions per student.',
+    scenes: [
+      {
+        id: 'w2-s1',
+        image: storyCampusImg,
+        speaker: 'Barista Sam',
+        caption: '"Love seeing your EcoCarry tote! Here are your bonus +50 Eco Points for skipping plastic."',
+        durationMs: 5500,
+        motion: 'panRight',
+      },
+      {
+        id: 'w2-s2',
+        image: storyGroceriesImg,
+        speaker: 'Maya & Priya',
+        caption: '"One bag, five friends, zero trash bins overflowing after lunch rush on campus."',
+        durationMs: 5500,
+        motion: 'zoomIn',
+      },
+      {
+        id: 'w2-s3',
+        image: storyOceanImg,
+        speaker: 'Ocean Currents',
+        caption: '"What never gets thrown away never washes into rivers or harms coastal wildlife."',
+        durationMs: 5500,
+        motion: 'panLeft',
+      },
+      {
+        id: 'w2-s4',
+        image: storyPlanetImg,
+        speaker: 'EcoCarry Squad',
+        caption: '"Every scan you make grows a cleaner skyline. Ready to earn another stamp this week?"',
+        durationMs: 6000,
+        motion: 'zoomOut',
+      },
+    ],
+  },
+  {
+    id: 'week-3',
+    weekNumber: 3,
+    weekLabel: 'Week 3 · Collective Power',
+    characterName: 'The EcoCarry Campus Crew',
+    title: 'What Happens When One Campus Unites?',
+    thoughtOfTheWeek:
+      'You never have to be perfect at sustainability—just consistent with the bag already in your backpack.',
+    impactFact: 'When 500 students refuse plastic bags together, 15,000+ bags stay out of landfills monthly.',
+    scenes: [
+      {
+        id: 'w3-s1',
+        image: storyGroceriesImg,
+        speaker: 'Kenji & Friends',
+        caption: '"We challenged our whole study group to carry reusable totes all week—it caught on fast!"',
+        durationMs: 5500,
+        motion: 'zoomOut',
+      },
+      {
+        id: 'w3-s2',
+        image: storyCampusImg,
+        speaker: 'Maya',
+        caption: '"Even our favourite campus cafes teamed up with EcoCarry discounts to celebrate zero waste!"',
+        durationMs: 5500,
+        motion: 'zoomIn',
+      },
+      {
+        id: 'w3-s3',
+        image: storyOceanImg,
+        speaker: 'Reef the Sea Turtle',
+        caption: '"Clear waters, thriving reefs, and healthier oceans start right at your local checkout counter."',
+        durationMs: 5500,
+        motion: 'panRight',
+      },
+      {
+        id: 'w3-s4',
+        image: storyPlanetImg,
+        speaker: 'EcoCarry Squad',
+        caption: '"Together we turn everyday errands into real climate action. Let’s keep the streak alive!"',
+        durationMs: 6000,
+        motion: 'panLeft',
+      },
+    ],
+  },
+  {
+    id: 'week-4',
+    weekNumber: 4,
+    weekLabel: 'Week 4 · Future Skies',
+    characterName: 'Maya, Leo & Green Pioneers',
+    title: 'Leaving Only Footprints, Never Plastic',
+    thoughtOfTheWeek:
+      'The greenest bag is the one you already carry—every refill and reuse writes a kinder future for Earth.',
+    impactFact: 'Reusing your canvas tote just 5 times cuts plastic waste dramatically across campus.',
+    scenes: [
+      {
+        id: 'w4-s1',
+        image: storyPlanetImg,
+        speaker: 'Maya',
+        caption: '"Imagine a campus and city where clean air, green parks, and zero-plastic stores are the norm."',
+        durationMs: 5500,
+        motion: 'zoomIn',
+      },
+      {
+        id: 'w4-s2',
+        image: storyCampusImg,
+        speaker: 'Leo',
+        caption: '"It starts with the simplest choice right here: holding up our reusable bag at the register."',
+        durationMs: 5500,
+        motion: 'panLeft',
+      },
+      {
+        id: 'w4-s3',
+        image: storyGroceriesImg,
+        speaker: 'Campus Friends',
+        caption: '"Bring your tote, earn Eco Points, unlock partner cafe perks, and inspire someone nearby."',
+        durationMs: 5500,
+        motion: 'panRight',
+      },
+      {
+        id: 'w4-s4',
+        image: storyOceanImg,
+        speaker: 'Reef the Sea Turtle',
+        caption: '"Thank you for protecting our home by choosing EcoCarry every single week!"',
+        durationMs: 6000,
+        motion: 'zoomOut',
+      },
+    ],
+  },
+];

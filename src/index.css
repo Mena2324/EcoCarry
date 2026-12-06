@@ -97,3 +97,78 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #bfc9c2;
 }
+
+/* Weekly Eco Story Video Ken Burns & Motion Effects */
+@keyframes storyZoomIn {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-1.5%, -1.5%, 0);
+  }
+}
+
+@keyframes storyZoomOut {
+  0% {
+    transform: scale(1.12) translate3d(1%, -1%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes storyPanRight {
+  0% {
+    transform: scale(1.1) translate3d(-3%, 0, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(3%, -1%, 0);
+  }
+}
+
+@keyframes storyPanLeft {
+  0% {
+    transform: scale(1.1) translate3d(3%, 0, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(-3%, 1%, 0);
+  }
+}
+
+@keyframes storyFloatLeaf {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-90px) rotate(35deg);
+    opacity: 0;
+  }
+}
+
+.animate-story-zoom-in {
+  animation: storyZoomIn 6s ease-out forwards;
+}
+
+.animate-story-zoom-out {
+  animation: storyZoomOut 6s ease-out forwards;
+}
+
+.animate-story-pan-right {
+  animation: storyPanRight 6s ease-in-out forwards;
+}
+
+.animate-story-pan-left {
+  animation: storyPanLeft 6s ease-in-out forwards;
+}
+
+.animate-story-leaf {
+  animation: storyFloatLeaf 4.5s ease-in-out infinite;
+}
+

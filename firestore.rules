@@ -55,6 +55,87 @@ service cloud.firestore {
         (data.features.size() == 0 || data.features[0] is string);
     }
 
+    function isValidOffer(data) {
+      return data.keys().hasAll([
+          'partnerName', 'title', 'description', 'discountBadge',
+          'promoCode', 'location', 'requirement', 'validUntil',
+          'accentTone', 'isActive'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'partnerName', 'title', 'description', 'discountBadge',
+          'promoCode', 'location', 'requirement', 'validUntil',
+          'accentTone', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 300 &&
+        data.discountBadge is string && data.discountBadge.size() >= 1 && data.discountBadge.size() <= 30 &&
+        data.promoCode is string && data.promoCode.size() >= 1 && data.promoCode.size() <= 40 &&
+        data.location is string && data.location.size() >= 1 && data.location.size() <= 120 &&
+        data.requirement is string && data.requirement.size() >= 1 && data.requirement.size() <= 140 &&
+        data.validUntil is string && data.validUntil.size() >= 1 && data.validUntil.size() <= 60 &&
+        data.accentTone in ['forest', 'amber', 'sage'] &&
+        data.isActive is bool;
+    }
+
+    function isValidWeeklyStory(data) {
+      return data.keys().hasAll([
+          'title', 'characterName', 'thoughtOfTheWeek', 'impactFact', 'weekLabel', 'isActive'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'characterName', 'thoughtOfTheWeek', 'impactFact',
+          'weekLabel', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.characterName is string && data.characterName.size() >= 1 && data.characterName.size() <= 60 &&
+        data.thoughtOfTheWeek is string && data.thoughtOfTheWeek.size() >= 1 && data.thoughtOfTheWeek.size() <= 240 &&
+        data.impactFact is string && data.impactFact.size() >= 1 && data.impactFact.size() <= 200 &&
+        data.weekLabel is string && data.weekLabel.size() >= 1 && data.weekLabel.size() <= 40 &&
+        data.isActive is bool;
+    }
+
+    function isValidBagProof(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'studentName', 'studentId', 'userEmail',
+          'placeName', 'caption', 'photoDataUrl', 'status', 'awardedPoints',
+          'cashAmountLabel', 'adminMessage', 'bankName', 'accountHolderName',
+          'accountNumber', 'bankNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'studentName', 'studentId', 'userEmail',
+          'placeName', 'caption', 'photoDataUrl', 'rewardPreference', 'loadTier',
+          'status', 'awardedPoints', 'cashAmountLabel', 'adminMessage',
+          'bankName', 'accountHolderName', 'accountNumber', 'bankNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        (!('rewardPreference' in data) || data.rewardPreference in ['points', 'money']) &&
+        (!('loadTier' in data) || data.loadTier in ['small', 'medium', 'two_full']) &&
+        data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+        data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 50 &&
+        data.userEmail is string && data.userEmail.size() <= 100 &&
+        data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 120 &&
+        data.caption is string && data.caption.size() <= 300 &&
+        data.photoDataUrl is string && data.photoDataUrl.size() >= 30 && data.photoDataUrl.size() <= 350000 &&
+        (
+          data.photoDataUrl.matches('^data:image/jpeg;base64,.*') ||
+          data.photoDataUrl.matches('^data:image/jpg;base64,.*') ||
+          data.photoDataUrl.matches('^data:image/png;base64,.*') ||
+          data.photoDataUrl.matches('^data:image/webp;base64,.*')
+        ) &&
+        data.status in ['pending', 'points_awarded', 'bank_requested', 'bank_submitted', 'cash_sent', 'declined'] &&
+        data.awardedPoints is number && data.awardedPoints >= 0 && data.awardedPoints <= 5000 &&
+        data.cashAmountLabel is string && data.cashAmountLabel.size() <= 40 &&
+        data.adminMessage is string && data.adminMessage.size() <= 240 &&
+        data.bankName is string && data.bankName.size() <= 80 &&
+        data.accountHolderName is string && data.accountHolderName.size() <= 100 &&
+        data.accountNumber is string && data.accountNumber.size() <= 50 &&
+        data.bankNote is string && data.bankNote.size() <= 160 &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 60 &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 60;
+    }
+
     // Default deny all
     match /{document=**} {
       allow read, write: if false;
@@ -118,6 +199,67 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isAdmin() && isValidId(stationId) && isValidStation(request.resource.data);
       allow delete: if isAdmin() && isValidId(stationId);
+    }
+
+    // Partner Collaboration Offers on HomeView (Admin managed, public read)
+    match /offers/{offerId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidId(offerId) && isValidOffer(request.resource.data);
+      allow delete: if isAdmin() && isValidId(offerId);
+    }
+
+    // Weekly Eco Story & Thought overrides (Admin managed, public read)
+    match /weekly_stories/{storyId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidId(storyId) && isValidWeeklyStory(request.resource.data);
+      allow delete: if isAdmin() && isValidId(storyId);
+    }
+
+    // Outside-Partner Bag Usage Photo Proofs & Bank Payout Requests (Strictly Owner + Admin PII protection)
+    match /bag_proofs/{proofId} {
+      allow get: if isValidId(proofId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+        isValidId(proofId) &&
+        isValidBagProof(request.resource.data) &&
+        request.resource.data.keys().hasAll(['rewardPreference']) &&
+        request.resource.data.id == proofId &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.awardedPoints == 0 &&
+        request.resource.data.cashAmountLabel == '' &&
+        request.resource.data.adminMessage == '' &&
+        request.resource.data.bankName == '' &&
+        request.resource.data.accountHolderName == '' &&
+        request.resource.data.accountNumber == '' &&
+        request.resource.data.bankNote == '';
+      allow update: if isSignedIn() &&
+        isValidId(proofId) &&
+        isValidBagProof(request.resource.data) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (
+          isAdmin() ||
+          (
+            resource.data.userId == request.auth.uid &&
+            resource.data.status in ['bank_requested', 'bank_submitted'] &&
+            request.resource.data.status == 'bank_submitted' &&
+            request.resource.data.bankName.size() >= 1 &&
+            request.resource.data.accountHolderName.size() >= 1 &&
+            request.resource.data.accountNumber.size() >= 4 &&
+            request.resource.data.awardedPoints == resource.data.awardedPoints &&
+            request.resource.data.cashAmountLabel == resource.data.cashAmountLabel &&
+            request.resource.data.adminMessage == resource.data.adminMessage &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'bankName', 'accountHolderName', 'accountNumber', 'bankNote', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(proofId) && (
+        isAdmin() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid && resource.data.status == 'pending')
+      );
     }
 
     // User profiles & protected subcollections

@@ -13,6 +13,8 @@ import { BagDetailsModal } from './components/BagDetailsModal';
 import { Toast } from './components/Toast';
 import { LoginView } from './components/LoginView';
 import { DeveloperConsoleModal } from './components/DeveloperConsoleModal';
+import { WeeklyEcoStoryModal } from './components/WeeklyEcoStoryModal';
+import { BagUsageProofModal } from './components/BagUsageProofModal';
 import { PrivacyNoticeModal } from './components/PrivacyNoticeModal';
 import { AccountDeletionModal } from './components/AccountDeletionModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -71,6 +73,8 @@ const MainContent: React.FC = () => {
             <StudentPassModal />
             <CashierDiscountModal />
             <BagDetailsModal />
+            <WeeklyEcoStoryModal />
+            <BagUsageProofModal />
           </>
         )}
 

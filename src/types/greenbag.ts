@@ -139,4 +139,70 @@ export interface CampusEcoEvent {
   createdBy: string;
 }
 
+export interface CollaborationOffer {
+  id: string;
+  partnerName: string;
+  title: string;
+  description: string;
+  discountBadge: string;
+  promoCode: string;
+  location: string;
+  requirement: string;
+  validUntil: string;
+  accentTone: 'forest' | 'amber' | 'sage';
+  isActive: boolean;
+}
 
+export interface EcoStoryScene {
+  id: string;
+  image: string;
+  speaker: string;
+  caption: string;
+  durationMs: number;
+  motion: 'zoomIn' | 'panRight' | 'zoomOut' | 'panLeft';
+}
+
+export interface WeeklyEcoStory {
+  id: string;
+  weekNumber: number;
+  weekLabel: string;
+  characterName: string;
+  title: string;
+  thoughtOfTheWeek: string;
+  impactFact: string;
+  scenes: EcoStoryScene[];
+}
+
+export type BagProofStatus =
+  | 'pending'
+  | 'points_awarded'
+  | 'bank_requested'
+  | 'bank_submitted'
+  | 'cash_sent'
+  | 'declined';
+
+export type BagProofRewardPreference = 'points' | 'money';
+export type BagProofLoadTier = 'small' | 'medium' | 'two_full';
+
+export interface BagUsageProof {
+  id: string;
+  userId: string;
+  studentName: string;
+  studentId: string;
+  userEmail: string;
+  placeName: string;
+  caption: string;
+  photoDataUrl: string;
+  rewardPreference?: BagProofRewardPreference;
+  loadTier?: BagProofLoadTier;
+  status: BagProofStatus;
+  awardedPoints: number;
+  cashAmountLabel: string;
+  adminMessage: string;
+  bankName: string;
+  accountHolderName: string;
+  accountNumber: string;
+  bankNote: string;
+  createdAt: string;
+  updatedAt: string;
+}
