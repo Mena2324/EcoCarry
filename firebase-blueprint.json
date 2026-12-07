@@ -168,16 +168,20 @@
     },
     "weeklyStory": {
       "title": "WeeklyEcoStory",
-      "description": "Admin-curated weekly eco character video/thought shown when opening the app",
+      "description": "Admin-managed weekly eco character video/thought episodes shown on Home and in the Story viewer",
       "type": "object",
       "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "weekNumber": { "type": "number" },
         "title": { "type": "string", "maxLength": 100 },
         "characterName": { "type": "string", "maxLength": 60 },
         "thoughtOfTheWeek": { "type": "string", "maxLength": 240 },
         "impactFact": { "type": "string", "maxLength": 200 },
         "weekLabel": { "type": "string", "maxLength": 40 },
         "isActive": { "type": "boolean" },
-        "updatedAt": { "type": "string" }
+        "scenes": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "maxLength": 60 }
       },
       "required": ["title", "characterName", "thoughtOfTheWeek", "impactFact", "weekLabel", "isActive"]
     },

@@ -60,8 +60,10 @@ export const HomeView: React.FC = () => {
     addOffer,
     updateOffer,
     deleteOffer,
+    weeklyStories,
     currentWeeklyStory,
     setIsWeeklyStoryOpen,
+    setWeeklyStoryStartInManage,
     isCurrentUserAdmin,
     stampSlots,
     activities,
@@ -169,44 +171,91 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* Weekly Character Video Story & Thought Card */}
-      <div
-        onClick={() => setIsWeeklyStoryOpen(true)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
+      {weeklyStories.length > 0 && currentWeeklyStory ? (
+        <div
+          onClick={() => {
+            setWeeklyStoryStartInManage(false);
             setIsWeeklyStoryOpen(true);
-          }
-        }}
-        className="w-full rounded-[22px] bg-[#14261C] text-white p-3.5 shadow-tactile-md flex items-center gap-3.5 cursor-pointer hover:bg-[#1a3325] transition-colors group"
-      >
-        <div className="relative w-16 h-20 rounded-xl overflow-hidden shrink-0 border border-white/15">
-          <img
-            src={currentWeeklyStory.scenes[0]?.image}
-            alt={currentWeeklyStory.title}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-          <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-            <div className="w-8 h-8 rounded-full bg-[#ECE8AF] text-[#14261C] flex items-center justify-center shadow-md">
-              <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+          }}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setWeeklyStoryStartInManage(false);
+              setIsWeeklyStoryOpen(true);
+            }
+          }}
+          className="w-full rounded-[22px] bg-[#14261C] text-white p-3.5 shadow-tactile-md flex items-center gap-3.5 cursor-pointer hover:bg-[#1a3325] transition-colors group"
+        >
+          <div className="relative w-16 h-20 rounded-xl overflow-hidden shrink-0 border border-white/15">
+            <img
+              src={currentWeeklyStory.scenes[0]?.image}
+              alt={currentWeeklyStory.title}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-[#ECE8AF] text-[#14261C] flex items-center justify-center shadow-md">
+                <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+              </div>
             </div>
           </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold text-[#93d8bb] truncate">
+              {currentWeeklyStory.weekLabel} · Weekly Eco Film
+            </p>
+            <h2 className="text-sm font-extrabold text-white leading-snug truncate mt-0.5">
+              {currentWeeklyStory.title}
+            </h2>
+            <p className="text-[11px] text-[#def3e3]/85 line-clamp-2 mt-0.5 leading-snug">
+              {currentWeeklyStory.thoughtOfTheWeek}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isCurrentUserAdmin && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setWeeklyStoryStartInManage(true);
+                  setIsWeeklyStoryOpen(true);
+                }}
+                title="Add, edit or delete Weekly Eco Stories"
+                aria-label="Manage weekly eco stories"
+                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors"
+              >
+                <Pencil className="w-4 h-4 text-[#ECE8AF]" />
+              </button>
+            )}
+            <ChevronRight className="w-4 h-4 text-[#93d8bb] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold text-[#93d8bb] truncate">
-            {currentWeeklyStory.weekLabel} · 22s Eco Film
-          </p>
-          <h2 className="text-sm font-extrabold text-white leading-snug truncate mt-0.5">
-            {currentWeeklyStory.title}
-          </h2>
-          <p className="text-[11px] text-[#def3e3]/85 line-clamp-2 mt-0.5 leading-snug">
-            {currentWeeklyStory.thoughtOfTheWeek}
-          </p>
-        </div>
-        <ChevronRight className="w-4 h-4 text-[#93d8bb] shrink-0 group-hover:translate-x-0.5 transition-transform" />
-      </div>
+      ) : (
+        isCurrentUserAdmin && (
+          <div className="w-full rounded-[22px] bg-[#FAF9F5] border border-[#E2DEC2] p-4 shadow-tactile-sm flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-[#14261C]">
+                No Weekly Eco Stories Published
+              </p>
+              <p className="text-[11px] text-[#707974] truncate">
+                Add a story episode to feature on the Home screen
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setWeeklyStoryStartInManage(true);
+                setIsWeeklyStoryOpen(true);
+              }}
+              className="px-3.5 py-2 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold flex items-center gap-1 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#93d8bb]" />
+              <span>Add Story</span>
+            </button>
+          </div>
+        )
+      )}
 
       {/* Admin Notification: Pending Outside-Bag Photo Proofs or Bank Replies */}
       {isCurrentUserAdmin &&
@@ -408,13 +457,13 @@ export const HomeView: React.FC = () => {
             </div>
             <h3 className="font-bold text-[#14261C]">No active bags linked yet</h3>
             <p className="text-xs text-[#2D3E35] mt-1 max-w-xs mx-auto">
-              Scan an EcoCarry QR code at the cashier to link your bag and earn +50 Eco Points on every scan.
+              Scan a bag QR (#GB-0001 to #GB-0200) to activate your bag (+50 Pts) and unlock repeat Cashier QR &amp; 3rd-party photo rewards.
             </p>
             <button
               onClick={handleBorrowDirect}
               className="mt-4 px-5 py-2.5 rounded-full bg-[#186049] text-white text-xs font-bold hover:bg-[#004734] transition-colors shadow-tactile-sm"
             >
-              Scan Cashier QR (+50 Pts)
+              Activate Bag QR (+50 Pts)
             </button>
           </div>
         ) : (
@@ -501,8 +550,14 @@ export const HomeView: React.FC = () => {
             <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
               <PlusCircle className="w-5 h-5 text-[#186049]" />
             </div>
-            <span className="block text-sm font-bold text-[#14261C]">Scan Cashier QR</span>
-            <span className="text-[11px] text-[#2D3E35]">Earn +50 Eco Points</span>
+            <span className="block text-sm font-bold text-[#14261C]">
+              {activeBags.length === 0 ? 'Activate Bag QR' : 'Scan Cashier QR'}
+            </span>
+            <span className="text-[11px] text-[#2D3E35]">
+              {activeBags.length === 0
+                ? 'Link #GB-0001–#GB-0200 first'
+                : 'Earn +50 Eco Points'}
+            </span>
           </button>
 
           <button
@@ -548,12 +603,14 @@ export const HomeView: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <span className="block text-sm font-bold text-[#14261C]">
-                  Use Bag Outside Partners? Send Photo
+                  Use Bag Outside Partners? (3rd Party)
                 </span>
                 <span className="block text-[11px] text-[#2D3E35] truncate">
-                  {myBagProofs.length > 0
+                  {activeBags.length === 0
+                    ? 'Activate a bag (#GB-0001–#GB-0200) first to unlock photo rewards'
+                    : myBagProofs.length > 0
                     ? `${myBagProofs.length} photo(s) submitted · Tap to upload or check status`
-                    : 'Snap a pic with your reusable bag to earn points or cash'}
+                    : 'Snap a pic with your activated bag to earn points or cash'}
                 </span>
               </div>
             </div>

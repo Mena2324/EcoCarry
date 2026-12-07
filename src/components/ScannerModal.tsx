@@ -175,6 +175,14 @@ export const ScannerModal: React.FC = () => {
       const stationId = selectedStationForBorrow || stations[0]?.id || 'st-1';
 
       if (isCashierRepeatQr) {
+        if (activeBags.length === 0) {
+          lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
+          showToast(
+            `Activate a bag (#GB-0001 to #GB-0200) first before scanning Cashier QR (${CASHIER_REPEAT_QR_ID}).`,
+            'warning'
+          );
+          return;
+        }
         isVerifyingRef.current = true;
         setIsVerifying(true);
         try {
@@ -303,10 +311,18 @@ export const ScannerModal: React.FC = () => {
       <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/10 bg-[#14261C]/90 backdrop-blur-md z-10">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-widest text-[#4A943E] block">
-            Cashier QR Verification
+            {scannerMode === 'borrow'
+              ? activeBags.length === 0
+                ? 'Step 1 · Bag Activation'
+                : 'Cashier QR Verification'
+              : 'Kiosk Drop-Off'}
           </span>
           <h2 className="text-lg font-extrabold tracking-tight text-[#FAF9F5]">
-            {scannerMode === 'borrow' ? 'Scan Bag QR & Earn +50 Pts' : 'Return Bag to Station'}
+            {scannerMode === 'borrow'
+              ? activeBags.length === 0
+                ? 'Activate Bag QR & Earn +50 Pts'
+                : 'Scan Bag or Cashier QR (+50 Pts)'
+              : 'Return Bag to Station'}
           </h2>
         </div>
 
@@ -363,7 +379,9 @@ export const ScannerModal: React.FC = () => {
           <div className="mt-4 px-4 py-2 rounded-full bg-[#14261C]/90 border border-white/20 text-center shadow-md">
             <p className="text-xs font-semibold text-white tracking-wide">
               {scannerMode === 'borrow'
-                ? 'Scan cashier QR to receive +50 Eco Points'
+                ? activeBags.length === 0
+                  ? 'Scan your bag QR (#GB-0001–#GB-0200) to activate first'
+                  : 'Scan cashier QR (GB-1111) to receive +50 Eco Points'
                 : 'Scan return kiosk barcode or confirm below'}
             </p>
           </div>
@@ -380,7 +398,7 @@ export const ScannerModal: React.FC = () => {
             <div className="w-full mt-6 bg-[#FAF9F5] text-[#14261C] p-4 rounded-[20px] shadow-tactile-md">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#186049]">
-                  Verify Cashier QR Code
+                  {activeBags.length === 0 ? 'Activate Physical Bag QR' : 'Verify Cashier QR Code'}
                 </span>
                 <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#def3e3] text-[#186049] flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-[#D98327]" /> +50 Pts / Scan
@@ -388,14 +406,26 @@ export const ScannerModal: React.FC = () => {
               </div>
 
               <p className="text-[11px] text-[#2D3E35] mb-3 leading-relaxed">
-                Scan a bag QR (#GB-0001 to #GB-0200) to link it once, or scan Cashier QR <strong>GB-1111</strong> to earn +50 Eco Points on every repeat checkout.
+                {activeBags.length === 0 ? (
+                  <>
+                    Scan a bag QR (<strong>#GB-0001</strong> to <strong>#GB-0200</strong>) first to activate your bag. Cashier Repeat QR (<strong>{CASHIER_REPEAT_QR_ID}</strong>) and 3rd-party photo rewards unlock after bag activation.
+                  </>
+                ) : (
+                  <>
+                    Bag active! Scan Cashier QR <strong>{CASHIER_REPEAT_QR_ID}</strong> for +50 Eco Points at every checkout, or link another bag (#GB-0001 to #GB-0200).
+                  </>
+                )}
               </p>
 
               <form onSubmit={handleManualSubmit}>
                 <div className="relative">
                   <input
                     type="text"
-                    placeholder="Enter scanned QR (e.g. GB-1111)"
+                    placeholder={
+                      activeBags.length === 0
+                        ? 'Enter Bag QR (e.g. GB-0001)'
+                        : 'Enter Cashier or Bag QR (e.g. GB-1111)'
+                    }
                     value={manualCode}
                     onChange={(e) => setManualCode(e.target.value)}
                     disabled={isVerifying}

@@ -172,3 +172,108 @@
   animation: storyFloatLeaf 4.5s ease-in-out infinite;
 }
 
+/* Green Loyalty 5-Use Stamp Card Celebration Animations */
+@keyframes loyaltyStampPop {
+  0% {
+    transform: scale(0.55) rotate(-18deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.18) rotate(6deg);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(0.95) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes loyaltyCardShimmer {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  60% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes loyaltyRingExpand {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+@keyframes loyaltyFloatSpark {
+  0% {
+    transform: translateY(8px) scale(0.6) rotate(-10deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-42px) scale(1.1) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes loyaltyModalEnter {
+  0% {
+    transform: scale(0.88) translateY(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-loyalty-stamp-pop {
+  animation: loyaltyStampPop 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-loyalty-shimmer {
+  animation: loyaltyCardShimmer 2.8s ease-in-out infinite;
+}
+
+.animate-loyalty-ring {
+  animation: loyaltyRingExpand 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-loyalty-spark {
+  animation: loyaltyFloatSpark 2.4s ease-out infinite;
+}
+
+.animate-loyalty-modal {
+  animation: loyaltyModalEnter 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-loyalty-stamp-pop,
+  .animate-loyalty-shimmer,
+  .animate-loyalty-ring,
+  .animate-loyalty-spark,
+  .animate-loyalty-modal {
+    animation: none !important;
+  }
+}
+

@@ -9,6 +9,7 @@ import {
   CampusEcoEvent,
   CollaborationOffer,
   WeeklyEcoStory,
+  StoryArtKey,
 } from '../types/greenbag';
 import {
   STORY_CAMPUS_IMG as storyCampusImg,
@@ -486,6 +487,22 @@ export const INITIAL_COLLABORATION_OFFERS: CollaborationOffer[] = [
   },
 ];
 
+export const STORY_ART_OPTIONS: Array<{
+  key: StoryArtKey;
+  label: string;
+  image: string;
+}> = [
+  { key: 'campus', label: 'Campus Cafe & Totes', image: storyCampusImg },
+  { key: 'ocean', label: 'Coral Reef & Sea Turtle', image: storyOceanImg },
+  { key: 'groceries', label: 'Zero-Plastic Groceries', image: storyGroceriesImg },
+  { key: 'planet', label: 'Green Planet & Skyline', image: storyPlanetImg },
+];
+
+export const getStoryArtByKey = (artKey?: StoryArtKey | string): string => {
+  const found = STORY_ART_OPTIONS.find((item) => item.key === artKey);
+  return found ? found.image : storyCampusImg;
+};
+
 export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
   {
     id: 'week-1',
@@ -499,6 +516,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
     scenes: [
       {
         id: 'w1-s1',
+        artKey: 'campus',
         image: storyCampusImg,
         speaker: 'Maya',
         caption: '"No plastic bag needed, thanks! Leo and I brought our EcoCarry canvas totes today."',
@@ -507,6 +525,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w1-s2',
+        artKey: 'ocean',
         image: storyOceanImg,
         speaker: 'Reef the Sea Turtle',
         caption: '"Because students choose reusable bags, our coral reefs stay clear, safe, and full of life!"',
@@ -515,6 +534,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w1-s3',
+        artKey: 'groceries',
         image: storyGroceriesImg,
         speaker: 'Leo & Friends',
         caption: '"Zero flimsy bags tearing on the walk back — our campus lunches and books stay secure."',
@@ -523,6 +543,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w1-s4',
+        artKey: 'planet',
         image: storyPlanetImg,
         speaker: 'EcoCarry Squad',
         caption: '"Small daily habits build greener cities. Keep carrying reusable — the planet is cheering for you!"',
@@ -543,6 +564,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
     scenes: [
       {
         id: 'w2-s1',
+        artKey: 'campus',
         image: storyCampusImg,
         speaker: 'Barista Sam',
         caption: '"Love seeing your EcoCarry tote! Here are your bonus +50 Eco Points for skipping plastic."',
@@ -551,6 +573,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w2-s2',
+        artKey: 'groceries',
         image: storyGroceriesImg,
         speaker: 'Maya & Priya',
         caption: '"One bag, five friends, zero trash bins overflowing after lunch rush on campus."',
@@ -559,6 +582,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w2-s3',
+        artKey: 'ocean',
         image: storyOceanImg,
         speaker: 'Ocean Currents',
         caption: '"What never gets thrown away never washes into rivers or harms coastal wildlife."',
@@ -567,6 +591,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w2-s4',
+        artKey: 'planet',
         image: storyPlanetImg,
         speaker: 'EcoCarry Squad',
         caption: '"Every scan you make grows a cleaner skyline. Ready to earn another stamp this week?"',
@@ -587,6 +612,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
     scenes: [
       {
         id: 'w3-s1',
+        artKey: 'groceries',
         image: storyGroceriesImg,
         speaker: 'Kenji & Friends',
         caption: '"We challenged our whole study group to carry reusable totes all week—it caught on fast!"',
@@ -595,6 +621,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w3-s2',
+        artKey: 'campus',
         image: storyCampusImg,
         speaker: 'Maya',
         caption: '"Even our favourite campus cafes teamed up with EcoCarry discounts to celebrate zero waste!"',
@@ -603,6 +630,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w3-s3',
+        artKey: 'ocean',
         image: storyOceanImg,
         speaker: 'Reef the Sea Turtle',
         caption: '"Clear waters, thriving reefs, and healthier oceans start right at your local checkout counter."',
@@ -611,6 +639,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w3-s4',
+        artKey: 'planet',
         image: storyPlanetImg,
         speaker: 'EcoCarry Squad',
         caption: '"Together we turn everyday errands into real climate action. Let’s keep the streak alive!"',
@@ -631,6 +660,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
     scenes: [
       {
         id: 'w4-s1',
+        artKey: 'planet',
         image: storyPlanetImg,
         speaker: 'Maya',
         caption: '"Imagine a campus and city where clean air, green parks, and zero-plastic stores are the norm."',
@@ -639,6 +669,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w4-s2',
+        artKey: 'campus',
         image: storyCampusImg,
         speaker: 'Leo',
         caption: '"It starts with the simplest choice right here: holding up our reusable bag at the register."',
@@ -647,6 +678,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w4-s3',
+        artKey: 'groceries',
         image: storyGroceriesImg,
         speaker: 'Campus Friends',
         caption: '"Bring your tote, earn Eco Points, unlock partner cafe perks, and inspire someone nearby."',
@@ -655,6 +687,7 @@ export const WEEKLY_ECO_STORIES: WeeklyEcoStory[] = [
       },
       {
         id: 'w4-s4',
+        artKey: 'ocean',
         image: storyOceanImg,
         speaker: 'Reef the Sea Turtle',
         caption: '"Thank you for protecting our home by choosing EcoCarry every single week!"',

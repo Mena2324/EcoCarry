@@ -44,6 +44,8 @@ import {
   CampusEcoEvent,
   CollaborationOffer,
   WeeklyEcoStory,
+  EcoStoryScene,
+  StoryArtKey,
   BagUsageProof,
   BagProofRewardPreference,
 } from '../types/greenbag';
@@ -58,6 +60,7 @@ import {
   INITIAL_CAMPUS_EVENTS,
   INITIAL_COLLABORATION_OFFERS,
   WEEKLY_ECO_STORIES,
+  getStoryArtByKey,
   CASHIER_REPEAT_QR_ID,
   CASHIER_REPEAT_QR_TOKEN,
   DevAccount,
@@ -75,6 +78,17 @@ interface GreenBagContextType {
   rewards: Reward[];
   badges: EcoBadge[];
   stampSlots: StampSlot[];
+  loyaltyTotalUses: number;
+  loyaltyCompletedCards: number;
+  loyaltyCelebration: {
+    isOpen: boolean;
+    usesCount: number;
+    cardNumber: number;
+    bonusPointsPerCard: number;
+  } | null;
+  triggerLoyaltyCelebration: (usesCount?: number, cardNumber?: number) => void;
+  closeLoyaltyCelebration: () => void;
+  startNextLoyaltyCard: () => Promise<void>;
   activities: ActivityLog[];
   userVouchers: RewardVoucher[];
   activeTab: 'home' | 'stores' | 'rewards' | 'community';
@@ -133,18 +147,16 @@ interface GreenBagContextType {
   updateOffer: (offerId: string, offerData: Omit<CollaborationOffer, 'id'>) => Promise<boolean>;
   deleteOffer: (offerId: string) => Promise<boolean>;
   weeklyStories: WeeklyEcoStory[];
-  currentWeeklyStory: WeeklyEcoStory;
+  currentWeeklyStory: WeeklyEcoStory | null;
   isWeeklyStoryOpen: boolean;
   setIsWeeklyStoryOpen: (open: boolean) => void;
-  hasCustomWeeklyStory: boolean;
-  saveCustomWeeklyStory: (story: {
-    title: string;
-    characterName: string;
-    thoughtOfTheWeek: string;
-    impactFact: string;
-    weekLabel: string;
-  }) => Promise<boolean>;
-  clearCustomWeeklyStory: () => Promise<boolean>;
+  weeklyStoryStartInManage: boolean;
+  setWeeklyStoryStartInManage: (manage: boolean) => void;
+  isWeeklyStoriesInitializedInDb: boolean;
+  addWeeklyStory: (storyData: Omit<WeeklyEcoStory, 'id'>) => Promise<string | null>;
+  updateWeeklyStory: (storyId: string, storyData: Omit<WeeklyEcoStory, 'id'>) => Promise<boolean>;
+  deleteWeeklyStory: (storyId: string) => Promise<boolean>;
+  resetWeeklyStoriesToDefault: () => Promise<boolean>;
   markWeeklyStorySeen: () => void;
   myBagProofs: BagUsageProof[];
   allBagProofs: BagUsageProof[];
@@ -232,24 +244,28 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [stationsInitializedInDb, setStationsInitializedInDb] = useState<boolean>(false);
   const [offers, setOffers] = useState<CollaborationOffer[]>(INITIAL_COLLABORATION_OFFERS);
   const [offersInitializedInDb, setOffersInitializedInDb] = useState<boolean>(false);
-  const [customWeeklyOverride, setCustomWeeklyOverride] = useState<{
-    title: string;
-    characterName: string;
-    thoughtOfTheWeek: string;
-    impactFact: string;
-    weekLabel: string;
-  } | null>(null);
+  const [weeklyStories, setWeeklyStories] = useState<WeeklyEcoStory[]>(WEEKLY_ECO_STORIES);
+  const [weeklyStoriesInitializedInDb, setWeeklyStoriesInitializedInDb] = useState<boolean>(false);
   const [isWeeklyStoryOpen, setIsWeeklyStoryOpen] = useState<boolean>(false);
+  const [weeklyStoryStartInManage, setWeeklyStoryStartInManage] = useState<boolean>(false);
   const [rewards, setRewards] = useState<Reward[]>(INITIAL_REWARDS);
   const [badges, setBadges] = useState<EcoBadge[]>(INITIAL_BADGES);
 
-  // Stamps & Vouchers (5 stamps per loyalty card)
+  // Stamps & Vouchers (5 stamps per loyalty card, repeating every 5 uses)
   const [stampSlots, setStampSlots] = useState<StampSlot[]>(() =>
     Array.from({ length: 5 }, (_, i) => ({
       index: i + 1,
       isStamped: false,
     }))
   );
+  const [loyaltyTotalUses, setLoyaltyTotalUses] = useState<number>(0);
+  const [loyaltyCompletedCards, setLoyaltyCompletedCards] = useState<number>(0);
+  const [loyaltyCelebration, setLoyaltyCelebration] = useState<{
+    isOpen: boolean;
+    usesCount: number;
+    cardNumber: number;
+    bonusPointsPerCard: number;
+  } | null>(null);
   const [userVouchers, setUserVouchers] = useState<RewardVoucher[]>([]);
 
   // Recent activity logs
@@ -329,29 +345,13 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const { weekNo: currentIsoWeekNumber, weekKey: currentWeekKey } = getCurrentIsoWeekInfo();
 
-  const weeklyStories: WeeklyEcoStory[] = React.useMemo(() => {
-    if (!customWeeklyOverride) return WEEKLY_ECO_STORIES;
-    const baseEpisode = WEEKLY_ECO_STORIES[(currentIsoWeekNumber - 1) % WEEKLY_ECO_STORIES.length];
-    const customEpisode: WeeklyEcoStory = {
-      ...baseEpisode,
-      id: 'week-custom-featured',
-      weekNumber: 0,
-      weekLabel: customWeeklyOverride.weekLabel || `Week ${currentIsoWeekNumber} · Featured`,
-      characterName: customWeeklyOverride.characterName,
-      title: customWeeklyOverride.title,
-      thoughtOfTheWeek: customWeeklyOverride.thoughtOfTheWeek,
-      impactFact: customWeeklyOverride.impactFact,
-    };
-    return [customEpisode, ...WEEKLY_ECO_STORIES];
-  }, [customWeeklyOverride, currentIsoWeekNumber]);
-
-  const currentWeeklyStory: WeeklyEcoStory = React.useMemo(() => {
-    if (customWeeklyOverride && weeklyStories.length > 0) {
-      return weeklyStories[0];
-    }
-    const idx = Math.max(0, (currentIsoWeekNumber - 1) % WEEKLY_ECO_STORIES.length);
-    return WEEKLY_ECO_STORIES[idx] || WEEKLY_ECO_STORIES[0];
-  }, [customWeeklyOverride, weeklyStories, currentIsoWeekNumber]);
+  const currentWeeklyStory: WeeklyEcoStory | null = React.useMemo(() => {
+    if (weeklyStories.length === 0) return null;
+    const featured = weeklyStories.find((s) => s.weekNumber === 0);
+    if (featured) return featured;
+    const idx = Math.max(0, (currentIsoWeekNumber - 1) % weeklyStories.length);
+    return weeklyStories[idx] || weeklyStories[0];
+  }, [weeklyStories, currentIsoWeekNumber]);
 
   const markWeeklyStorySeen = () => {
     try {
@@ -361,23 +361,6 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // ignore
     }
   };
-
-  // Auto-open the Weekly Eco Story once per week when the user opens the app on their phone
-  useEffect(() => {
-    if (!isAuthenticated || !firebaseUser?.uid) return;
-    const storageKey = `ecocarry_weekly_story_seen_${firebaseUser.uid}_${currentWeekKey}`;
-    try {
-      const alreadySeen = localStorage.getItem(storageKey);
-      if (!alreadySeen) {
-        const timer = setTimeout(() => {
-          setIsWeeklyStoryOpen(true);
-        }, 550);
-        return () => clearTimeout(timer);
-      }
-    } catch {
-      // ignore
-    }
-  }, [isAuthenticated, firebaseUser?.uid, currentWeekKey]);
 
   const triggerConfetti = () => {
     try {
@@ -389,6 +372,53 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
     } catch {
       // ignore
+    }
+  };
+
+  const triggerLoyaltyCelebration = (usesCount?: number, cardNumber?: number) => {
+    const resolvedCards =
+      cardNumber ??
+      Math.max(1, loyaltyCompletedCards || Math.floor(Math.max(5, loyaltyTotalUses) / 5));
+    const resolvedUses = usesCount ?? Math.max(5, resolvedCards * 5);
+    setLoyaltyCelebration({
+      isOpen: true,
+      usesCount: resolvedUses,
+      cardNumber: resolvedCards,
+      bonusPointsPerCard: 250,
+    });
+  };
+
+  const closeLoyaltyCelebration = () => {
+    setLoyaltyCelebration(null);
+  };
+
+  const startNextLoyaltyCard = async () => {
+    if (!firebaseUser) return;
+    try {
+      const nowIso = new Date().toISOString();
+      const baseCards = Math.max(
+        loyaltyCompletedCards,
+        stampSlots.slice(0, 5).every((s) => s.isStamped) ? 1 : 0
+      );
+      const baseUses = Math.max(loyaltyTotalUses, baseCards * 5);
+      await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
+        totalUsesCount: baseUses,
+        completedCardsCount: baseCards,
+        updatedAt: nowIso,
+      });
+      await Promise.all(
+        [1, 2, 3, 4, 5].map((slotIdx) =>
+          setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${slotIdx}`), {
+            userId: firebaseUser.uid,
+            index: slotIdx,
+            isStamped: false,
+          })
+        )
+      );
+      setLoyaltyCelebration(null);
+      showToast(`Fresh 5-stamp card ready! Start Card #${baseCards + 1}.`, 'success');
+    } catch (err) {
+      console.error('Failed to start next loyalty card:', err);
     }
   };
 
@@ -583,25 +613,100 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     );
 
-    // Real-time listener for Admin-curated Weekly Eco Story override (/weekly_stories/featured)
-    const unsubWeeklyStory = onSnapshot(
-      doc(db, 'weekly_stories', 'featured'),
-      (docSnap) => {
-        if (docSnap.exists() && docSnap.data()?.isActive !== false) {
-          const data = docSnap.data();
-          setCustomWeeklyOverride({
-            title: String(data.title || ''),
-            characterName: String(data.characterName || 'Maya & Leo'),
-            thoughtOfTheWeek: String(data.thoughtOfTheWeek || ''),
-            impactFact: String(data.impactFact || ''),
-            weekLabel: String(data.weekLabel || 'Featured Thought'),
-          });
-        } else {
-          setCustomWeeklyOverride(null);
+    // Real-time listener for Weekly Eco Stories (/weekly_stories + /campus/weekly_stories_meta)
+    let storiesMetaInitialized = false;
+    let latestLiveStories: WeeklyEcoStory[] | null = null;
+
+    const applyStoriesSnapshot = () => {
+      if (latestLiveStories === null) return;
+      if (storiesMetaInitialized) {
+        setWeeklyStories(latestLiveStories);
+      } else if (latestLiveStories.length > 0) {
+        // Legacy pre-CRUD override: merge custom featured doc ahead of defaults
+        const merged = [...latestLiveStories];
+        const existingIds = new Set(merged.map((s) => s.id));
+        for (const defStory of WEEKLY_ECO_STORIES) {
+          if (!existingIds.has(defStory.id)) merged.push(defStory);
         }
+        merged.sort((a, b) => a.weekNumber - b.weekNumber);
+        setWeeklyStories(merged);
+      } else {
+        setWeeklyStories(WEEKLY_ECO_STORIES);
+      }
+    };
+
+    const unsubStoriesMeta = onSnapshot(
+      doc(db, 'campus', 'weekly_stories_meta'),
+      (metaSnap) => {
+        storiesMetaInitialized = metaSnap.exists() && Boolean(metaSnap.data()?.initialized);
+        setWeeklyStoriesInitializedInDb(storiesMetaInitialized);
+        applyStoriesSnapshot();
       },
       (error) => {
-        handleFirestoreError(error, OperationType.GET, 'weekly_stories/featured');
+        handleFirestoreError(error, OperationType.GET, 'campus/weekly_stories_meta');
+      }
+    );
+
+    const allowedArtKeys: StoryArtKey[] = ['campus', 'ocean', 'groceries', 'planet'];
+    const allowedMotions: EcoStoryScene['motion'][] = ['zoomIn', 'panRight', 'zoomOut', 'panLeft'];
+
+    const unsubWeeklyStories = onSnapshot(
+      collection(db, 'weekly_stories'),
+      (snapshot) => {
+        const parsed: WeeklyEcoStory[] = [];
+        snapshot.docs.forEach((d) => {
+          const data = d.data();
+          if (data.isActive === false) return;
+          const rawScenes = Array.isArray(data.scenes) && data.scenes.length > 0
+            ? data.scenes
+            : WEEKLY_ECO_STORIES[0].scenes;
+          const hydratedScenes: EcoStoryScene[] = rawScenes.map((sc: any, idx: number) => {
+            const resolvedArtKey: StoryArtKey = allowedArtKeys.includes(sc?.artKey)
+              ? sc.artKey
+              : allowedArtKeys[idx % allowedArtKeys.length];
+            const resolvedMotion: EcoStoryScene['motion'] = allowedMotions.includes(sc?.motion)
+              ? sc.motion
+              : allowedMotions[idx % allowedMotions.length];
+            return {
+              id: String(sc?.id || `${d.id}-s${idx + 1}`),
+              artKey: resolvedArtKey,
+              image: getStoryArtByKey(resolvedArtKey),
+              speaker: String(sc?.speaker || data.characterName || 'EcoCarry Squad'),
+              caption: String(sc?.caption || data.thoughtOfTheWeek || ''),
+              durationMs:
+                typeof sc?.durationMs === 'number' && sc.durationMs >= 2000 && sc.durationMs <= 15000
+                  ? sc.durationMs
+                  : 5500,
+              motion: resolvedMotion,
+            };
+          });
+
+          parsed.push({
+            id: d.id,
+            weekNumber:
+              typeof data.weekNumber === 'number'
+                ? data.weekNumber
+                : d.id === 'featured'
+                ? 0
+                : 1,
+            weekLabel: String(data.weekLabel || 'Featured Eco Story'),
+            characterName: String(data.characterName || 'Maya & Leo'),
+            title: String(data.title || 'EcoCarry Weekly Story'),
+            thoughtOfTheWeek: String(data.thoughtOfTheWeek || ''),
+            impactFact: String(
+              data.impactFact || '1 reusable tote replaces over 300 plastic bags every year.'
+            ),
+            scenes: hydratedScenes,
+            isActive: true,
+          });
+        });
+
+        parsed.sort((a, b) => a.weekNumber - b.weekNumber);
+        latestLiveStories = parsed;
+        applyStoriesSnapshot();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'weekly_stories');
       }
     );
 
@@ -613,7 +718,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       unsubEvents();
       unsubOffersMeta();
       unsubOffers();
-      unsubWeeklyStory();
+      unsubStoriesMeta();
+      unsubWeeklyStories();
     };
   }, []);
 
@@ -749,24 +855,45 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         );
 
-        // Real-time listener for stamps (5-stamp loyalty card)
+        // Real-time listener for stamps (5-stamp loyalty card + loyalty-meta for every 5 uses)
         const stampsColRef = collection(db, 'users', fbUser.uid, 'stamps');
         const unsubStamps = onSnapshot(stampsColRef, (snapshot) => {
           const stampMap: Record<number, StampSlot> = {};
+          let metaTotalUses: number | null = null;
+          let metaCompletedCards: number | null = null;
+
           snapshot.docs.forEach((docSnap) => {
+            if (docSnap.id === 'loyalty-meta') {
+              const meta = docSnap.data() as {
+                totalUsesCount?: number;
+                completedCardsCount?: number;
+              };
+              metaTotalUses = typeof meta.totalUsesCount === 'number' ? meta.totalUsesCount : 0;
+              metaCompletedCards =
+                typeof meta.completedCardsCount === 'number' ? meta.completedCardsCount : 0;
+              return;
+            }
             const data = docSnap.data() as StampSlot;
-            stampMap[data.index] = data;
+            if (typeof data.index === 'number') {
+              stampMap[data.index] = data;
+            }
           });
-          setStampSlots(
-            Array.from({ length: 5 }, (_, i) => {
-              const idx = i + 1;
-              return (
-                stampMap[idx] || {
-                  index: idx,
-                  isStamped: false,
-                }
-              );
-            })
+
+          const nextSlots = Array.from({ length: 5 }, (_, i) => {
+            const idx = i + 1;
+            return (
+              stampMap[idx] || {
+                index: idx,
+                isStamped: false,
+              }
+            );
+          });
+
+          const stampedCount = nextSlots.filter((s) => s.isStamped).length;
+          setStampSlots(nextSlots);
+          setLoyaltyTotalUses(metaTotalUses !== null ? metaTotalUses : stampedCount);
+          setLoyaltyCompletedCards(
+            metaCompletedCards !== null ? metaCompletedCards : stampedCount >= 5 ? 1 : 0
           );
         });
 
@@ -779,12 +906,17 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         };
       } else {
         setIsAuthenticated(false);
+        setIsWeeklyStoryOpen(false);
+        setWeeklyStoryStartInManage(false);
         setUser(INITIAL_USER);
         setActiveBags([]);
         setActivities([]);
         setUserVouchers([]);
         setMyBagProofs([]);
         setAllBagProofs([]);
+        setLoyaltyTotalUses(0);
+        setLoyaltyCompletedCards(0);
+        setLoyaltyCelebration(null);
       }
     });
 
@@ -984,6 +1116,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     fbSignOut(auth).catch(() => {});
     setFirebaseUser(null);
     setIsAuthenticated(false);
+    setIsWeeklyStoryOpen(false);
+    setWeeklyStoryStartInManage(false);
     try {
       localStorage.clear();
     } catch {}
@@ -1078,6 +1212,19 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         'warning'
       );
       return false;
+    }
+
+    if (isCashierRepeatQr && activeBags.length === 0) {
+      const userBagsCheck = await getDocs(
+        query(collection(db, 'users', firebaseUser.uid, 'bags'), limit(1))
+      );
+      if (userBagsCheck.empty) {
+        showToast(
+          `Please activate an EcoCarry bag (#GB-0001 to #GB-0200) first before scanning Cashier QR (${CASHIER_REPEAT_QR_ID}).`,
+          'warning'
+        );
+        return false;
+      }
     }
 
     const station = stations.find((s) => s.id === stationId) || stations[0];
@@ -1222,20 +1369,64 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       });
 
-      // Award stamp slot if passport has remaining unstamped slots (max 5 stamps)
-      const firstUnstamped = stampSlots.slice(0, 5).findIndex((s) => !s.isStamped);
+      // Update 5-stamp loyalty passport and celebrate every 5th use (5, 10, 15, ...)
+      const currentFiveSlots = stampSlots.slice(0, 5);
+      const currentStampedCount = currentFiveSlots.filter((s) => s.isStamped).length;
+      const firstUnstamped = currentFiveSlots.findIndex((s) => !s.isStamped);
+      const nextTotalUses = Math.max(loyaltyTotalUses, currentStampedCount) + 1;
+      const nowIso = new Date().toISOString();
+
       if (firstUnstamped !== -1) {
         const stampIndex = firstUnstamped + 1;
         await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${stampIndex}`), {
           userId: firebaseUser.uid,
           index: stampIndex,
           isStamped: true,
-          stampedDate: new Date().toISOString(),
+          stampedDate: nowIso,
           bagRef: normalizedId,
         }).catch(() => {});
+
+        if (stampIndex === 5) {
+          const nextCompletedCards = Math.max(loyaltyCompletedCards + 1, Math.floor(nextTotalUses / 5));
+          await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
+            totalUsesCount: nextTotalUses,
+            completedCardsCount: nextCompletedCards,
+            lastCelebratedAt: nowIso,
+          }).catch(() => {});
+          triggerLoyaltyCelebration(nextTotalUses, nextCompletedCards);
+        } else {
+          await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
+            totalUsesCount: nextTotalUses,
+            completedCardsCount: loyaltyCompletedCards,
+          }).catch(() => {});
+          triggerConfetti();
+        }
+      } else {
+        // Previous 5-stamp card was already full — roll cleanly onto slot #1 of the next 5-use card
+        const carriedCards = Math.max(loyaltyCompletedCards, 1);
+        await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
+          totalUsesCount: nextTotalUses,
+          completedCardsCount: carriedCards,
+        }).catch(() => {});
+        await Promise.all([
+          setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'slot-1'), {
+            userId: firebaseUser.uid,
+            index: 1,
+            isStamped: true,
+            stampedDate: nowIso,
+            bagRef: normalizedId,
+          }),
+          ...[2, 3, 4, 5].map((idx) =>
+            setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${idx}`), {
+              userId: firebaseUser.uid,
+              index: idx,
+              isStamped: false,
+            })
+          ),
+        ]).catch(() => {});
+        triggerConfetti();
       }
 
-      triggerConfetti();
       showToast(
         isCashierRepeatQr
           ? `Cashier QR ${CASHIER_REPEAT_QR_ID} verified! Earned +50 Eco Points & 1 Gold Stamp.`
@@ -2296,50 +2487,170 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  // --- Admin Weekly Eco Story / Thought Customization ---
-  const saveCustomWeeklyStory = async (story: {
-    title: string;
-    characterName: string;
-    thoughtOfTheWeek: string;
-    impactFact: string;
-    weekLabel: string;
-  }): Promise<boolean> => {
+  // --- Admin Weekly Eco Story Full CRUD (Firestore /weekly_stories + /campus/weekly_stories_meta) ---
+  const sanitizeWeeklyStoryPayload = (
+    storyId: string,
+    data: Omit<WeeklyEcoStory, 'id'>
+  ) => {
+    const allowedArtKeys: StoryArtKey[] = ['campus', 'ocean', 'groceries', 'planet'];
+    const allowedMotions: EcoStoryScene['motion'][] = ['zoomIn', 'panRight', 'zoomOut', 'panLeft'];
+
+    const sourceScenes =
+      Array.isArray(data.scenes) && data.scenes.length > 0
+        ? data.scenes.slice(0, 6)
+        : WEEKLY_ECO_STORIES[0].scenes.slice(0, 1);
+
+    const sanitizedScenes = sourceScenes.map((sc, idx) => {
+      const artKey: StoryArtKey = allowedArtKeys.includes(sc.artKey as StoryArtKey)
+        ? (sc.artKey as StoryArtKey)
+        : allowedArtKeys[idx % allowedArtKeys.length];
+      const motion: EcoStoryScene['motion'] = allowedMotions.includes(sc.motion)
+        ? sc.motion
+        : allowedMotions[idx % allowedMotions.length];
+      const durationMs = Math.min(
+        15000,
+        Math.max(2000, Math.round(Number(sc.durationMs) || 5500))
+      );
+      return {
+        id: (sc.id || `${storyId}-s${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60) || `s-${idx + 1}`,
+        artKey,
+        speaker: (sc.speaker || data.characterName || 'EcoCarry Squad').trim().slice(0, 60) || 'EcoCarry',
+        caption: (sc.caption || data.thoughtOfTheWeek || 'Carry reusable today!').trim().slice(0, 260) || 'Carry reusable!',
+        durationMs,
+        motion,
+      };
+    });
+
+    const weekNum = Math.min(100, Math.max(0, Math.round(Number(data.weekNumber) || 0)));
+
+    return {
+      id: storyId,
+      weekNumber: weekNum,
+      weekLabel: (data.weekLabel || (weekNum === 0 ? 'Featured Story' : `Week ${weekNum}`)).trim().slice(0, 40) || 'Eco Story',
+      title: (data.title || '').trim().slice(0, 100),
+      characterName: (data.characterName || 'Maya & Leo').trim().slice(0, 60) || 'Maya & Leo',
+      thoughtOfTheWeek: (data.thoughtOfTheWeek || '').trim().slice(0, 240),
+      impactFact:
+        (data.impactFact || '1 reusable tote replaces 300+ plastic bags a year.')
+          .trim()
+          .slice(0, 200) || '1 reusable tote replaces 300+ plastic bags a year.',
+      scenes: sanitizedScenes,
+      isActive: true,
+      updatedAt: new Date().toISOString(),
+    };
+  };
+
+  const ensureWeeklyStoriesSeededInFirestore = async (excludeId?: string) => {
+    if (weeklyStoriesInitializedInDb) return;
+    const metaRef = doc(db, 'campus', 'weekly_stories_meta');
+    const metaSnap = await getDoc(metaRef);
+    if (metaSnap.exists() && metaSnap.data()?.initialized) {
+      setWeeklyStoriesInitializedInDb(true);
+      return;
+    }
+
+    const existingSnap = await getDocs(collection(db, 'weekly_stories'));
+    const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+    for (const story of WEEKLY_ECO_STORIES) {
+      if (story.id === excludeId || existingIds.has(story.id)) continue;
+      const { id, ...rest } = story;
+      await setDoc(doc(db, 'weekly_stories', id), sanitizeWeeklyStoryPayload(id, rest));
+    }
+    await setDoc(
+      metaRef,
+      { initialized: true, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    setWeeklyStoriesInitializedInDb(true);
+  };
+
+  const addWeeklyStory = async (
+    storyData: Omit<WeeklyEcoStory, 'id'>
+  ): Promise<string | null> => {
     if (!isCurrentUserAdmin) {
-      showToast('Only the admin can customize the Weekly Eco Story.', 'warning');
+      showToast('Only the admin can add Weekly Eco Stories.', 'warning');
+      return null;
+    }
+    if (!storyData.title.trim() || !storyData.thoughtOfTheWeek.trim()) {
+      showToast('Please enter a story title and thought of the week.', 'warning');
+      return null;
+    }
+    try {
+      await ensureWeeklyStoriesSeededInFirestore();
+      const storyId = `story-${Date.now()}`;
+      const payload = sanitizeWeeklyStoryPayload(storyId, storyData);
+      await setDoc(doc(db, 'weekly_stories', storyId), {
+        ...payload,
+        createdAt: new Date().toISOString(),
+      });
+      showToast(`Published story "${payload.title}"!`, 'success');
+      return storyId;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, 'weekly_stories');
+      showToast('Failed to add weekly story.', 'warning');
+      return null;
+    }
+  };
+
+  const updateWeeklyStory = async (
+    storyId: string,
+    storyData: Omit<WeeklyEcoStory, 'id'>
+  ): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can edit Weekly Eco Stories.', 'warning');
       return false;
     }
-    if (!story.title.trim() || !story.thoughtOfTheWeek.trim()) {
-      showToast('Please provide a story title and thought of the week.', 'warning');
+    if (!storyData.title.trim() || !storyData.thoughtOfTheWeek.trim()) {
+      showToast('Please enter a story title and thought of the week.', 'warning');
       return false;
     }
     try {
-      await setDoc(doc(db, 'weekly_stories', 'featured'), {
-        id: 'featured',
-        title: story.title.trim().slice(0, 100),
-        characterName: (story.characterName.trim() || 'Maya & Leo').slice(0, 60),
-        thoughtOfTheWeek: story.thoughtOfTheWeek.trim().slice(0, 240),
-        impactFact: (story.impactFact.trim() || '1 reusable tote replaces 300+ plastic bags a year.').slice(0, 200),
-        weekLabel: (story.weekLabel.trim() || 'This Week · Featured Thought').slice(0, 40),
-        isActive: true,
-        updatedAt: new Date().toISOString(),
-      });
-      showToast('Custom Weekly Eco Story published for all users!', 'success');
+      await ensureWeeklyStoriesSeededInFirestore();
+      const payload = sanitizeWeeklyStoryPayload(storyId, storyData);
+      await setDoc(doc(db, 'weekly_stories', storyId), payload, { merge: true });
+      showToast(`Updated story "${payload.title}"!`, 'success');
       return true;
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'weekly_stories/featured');
-      showToast('Could not save weekly story.', 'warning');
+      handleFirestoreError(err, OperationType.UPDATE, `weekly_stories/${storyId}`);
+      showToast('Failed to update weekly story.', 'warning');
       return false;
     }
   };
 
-  const clearCustomWeeklyStory = async (): Promise<boolean> => {
-    if (!isCurrentUserAdmin) return false;
+  const deleteWeeklyStory = async (storyId: string): Promise<boolean> => {
+    if (!isCurrentUserAdmin) {
+      showToast('Only the admin can delete Weekly Eco Stories.', 'warning');
+      return false;
+    }
     try {
-      await deleteDoc(doc(db, 'weekly_stories', 'featured'));
-      showToast('Switched back to automatic weekly episodes.', 'info');
+      await ensureWeeklyStoriesSeededInFirestore(storyId);
+      await deleteDoc(doc(db, 'weekly_stories', storyId));
+      showToast('Weekly story deleted.', 'info');
       return true;
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, 'weekly_stories/featured');
+      handleFirestoreError(err, OperationType.DELETE, `weekly_stories/${storyId}`);
+      showToast('Failed to delete weekly story.', 'warning');
+      return false;
+    }
+  };
+
+  const resetWeeklyStoriesToDefault = async (): Promise<boolean> => {
+    if (!isCurrentUserAdmin) return false;
+    try {
+      const existingSnap = await getDocs(collection(db, 'weekly_stories'));
+      for (const d of existingSnap.docs) {
+        await deleteDoc(d.ref);
+      }
+      await setDoc(
+        doc(db, 'campus', 'weekly_stories_meta'),
+        { initialized: false, updatedAt: new Date().toISOString() },
+        { merge: true }
+      );
+      showToast('Restored default 4 weekly eco stories.', 'info');
+      return true;
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'weekly_stories');
+      showToast('Could not restore default stories.', 'warning');
       return false;
     }
   };
@@ -2354,6 +2665,18 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!firebaseUser) {
       showToast('Please sign in to submit a photo proof.', 'warning');
       return false;
+    }
+    if (activeBags.length === 0) {
+      const userBagsCheck = await getDocs(
+        query(collection(db, 'users', firebaseUser.uid, 'bags'), limit(1))
+      );
+      if (userBagsCheck.empty) {
+        showToast(
+          'Please activate an EcoCarry bag (#GB-0001 to #GB-0200) first before sending 3rd-party photo rewards.',
+          'warning'
+        );
+        return false;
+      }
     }
     const cleanPlace = data.placeName.trim().slice(0, 120);
     const cleanCaption = data.caption.trim().slice(0, 300);
@@ -2628,6 +2951,12 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         rewards,
         badges,
         stampSlots,
+        loyaltyTotalUses,
+        loyaltyCompletedCards,
+        loyaltyCelebration,
+        triggerLoyaltyCelebration,
+        closeLoyaltyCelebration,
+        startNextLoyaltyCard,
         activities,
         userVouchers,
         activeTab,
@@ -2681,9 +3010,13 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         currentWeeklyStory,
         isWeeklyStoryOpen,
         setIsWeeklyStoryOpen,
-        hasCustomWeeklyStory: Boolean(customWeeklyOverride),
-        saveCustomWeeklyStory,
-        clearCustomWeeklyStory,
+        weeklyStoryStartInManage,
+        setWeeklyStoryStartInManage,
+        isWeeklyStoriesInitializedInDb: weeklyStoriesInitializedInDb,
+        addWeeklyStory,
+        updateWeeklyStory,
+        deleteWeeklyStory,
+        resetWeeklyStoriesToDefault,
         markWeeklyStorySeen,
         myBagProofs,
         allBagProofs,

@@ -153,9 +153,12 @@ export interface CollaborationOffer {
   isActive: boolean;
 }
 
+export type StoryArtKey = 'campus' | 'ocean' | 'groceries' | 'planet';
+
 export interface EcoStoryScene {
   id: string;
   image: string;
+  artKey?: StoryArtKey;
   speaker: string;
   caption: string;
   durationMs: number;
@@ -171,6 +174,7 @@ export interface WeeklyEcoStory {
   thoughtOfTheWeek: string;
   impactFact: string;
   scenes: EcoStoryScene[];
+  isActive?: boolean;
 }
 
 export type BagProofStatus =

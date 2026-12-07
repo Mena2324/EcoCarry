@@ -83,15 +83,30 @@ service cloud.firestore {
           'title', 'characterName', 'thoughtOfTheWeek', 'impactFact', 'weekLabel', 'isActive'
         ]) &&
         data.keys().hasOnly([
-          'id', 'title', 'characterName', 'thoughtOfTheWeek', 'impactFact',
-          'weekLabel', 'isActive', 'createdAt', 'updatedAt'
+          'id', 'weekNumber', 'title', 'characterName', 'thoughtOfTheWeek', 'impactFact',
+          'weekLabel', 'isActive', 'scenes', 'createdAt', 'updatedAt'
         ]) &&
+        (!('weekNumber' in data) || (data.weekNumber is number && data.weekNumber >= 0 && data.weekNumber <= 100)) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
         data.characterName is string && data.characterName.size() >= 1 && data.characterName.size() <= 60 &&
         data.thoughtOfTheWeek is string && data.thoughtOfTheWeek.size() >= 1 && data.thoughtOfTheWeek.size() <= 240 &&
         data.impactFact is string && data.impactFact.size() >= 1 && data.impactFact.size() <= 200 &&
         data.weekLabel is string && data.weekLabel.size() >= 1 && data.weekLabel.size() <= 40 &&
-        data.isActive is bool;
+        data.isActive is bool &&
+        (!('scenes' in data) || (
+          data.scenes is list &&
+          data.scenes.size() >= 1 &&
+          data.scenes.size() <= 6 &&
+          data.scenes[0] is map &&
+          data.scenes[0].keys().hasAll(['id', 'artKey', 'speaker', 'caption', 'durationMs', 'motion']) &&
+          data.scenes[0].keys().hasOnly(['id', 'artKey', 'speaker', 'caption', 'durationMs', 'motion']) &&
+          data.scenes[0].id is string && data.scenes[0].id.size() >= 1 && data.scenes[0].id.size() <= 60 &&
+          data.scenes[0].artKey in ['campus', 'ocean', 'groceries', 'planet'] &&
+          data.scenes[0].speaker is string && data.scenes[0].speaker.size() >= 1 && data.scenes[0].speaker.size() <= 60 &&
+          data.scenes[0].caption is string && data.scenes[0].caption.size() >= 1 && data.scenes[0].caption.size() <= 260 &&
+          data.scenes[0].durationMs is number && data.scenes[0].durationMs >= 2000 && data.scenes[0].durationMs <= 15000 &&
+          data.scenes[0].motion in ['zoomIn', 'panRight', 'zoomOut', 'panLeft']
+        ));
     }
 
     function isValidBagProof(data) {

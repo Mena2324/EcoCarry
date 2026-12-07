@@ -1,0 +1,243 @@
+import React, { useEffect, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { useGreenBag } from '../context/GreenBagContext';
+import { Award, Check, Leaf, RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
+
+export const LoyaltyCelebrationModal: React.FC = () => {
+  const {
+    loyaltyCelebration,
+    closeLoyaltyCelebration,
+    startNextLoyaltyCard,
+    setActiveTab,
+    stampSlots,
+  } = useGreenBag();
+
+  const [revealedCount, setRevealedCount] = useState(0);
+  const [isResettingCard, setIsResettingCard] = useState(false);
+
+  const isOpen = Boolean(loyaltyCelebration?.isOpen);
+  const usesCount = loyaltyCelebration?.usesCount ?? 5;
+  const cardNumber = loyaltyCelebration?.cardNumber ?? 1;
+  const isFullCardCurrentlyDisplayed = stampSlots.slice(0, 5).every((s) => s.isStamped);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setRevealedCount(0);
+      return;
+    }
+
+    // Sequential stamp pop-in wave (#1 -> #5)
+    setRevealedCount(0);
+    const timers: number[] = [];
+    for (let i = 1; i <= 5; i += 1) {
+      timers.push(
+        window.setTimeout(() => {
+          setRevealedCount(i);
+        }, i * 140)
+      );
+    }
+
+    // Dual-cannon + finale confetti choreography
+    const fireConfetti = () => {
+      try {
+        confetti({
+          particleCount: 45,
+          angle: 60,
+          spread: 58,
+          origin: { x: 0.12, y: 0.65 },
+          colors: ['#186049', '#4A943E', '#D98327', '#ECE8AF'],
+        });
+        confetti({
+          particleCount: 45,
+          angle: 120,
+          spread: 58,
+          origin: { x: 0.88, y: 0.65 },
+          colors: ['#186049', '#4A943E', '#D98327', '#ECE8AF'],
+        });
+      } catch {
+        // Ignore in headless/non-canvas environments
+      }
+    };
+
+    fireConfetti();
+    const finaleTimer = window.setTimeout(() => {
+      try {
+        confetti({
+          particleCount: 70,
+          spread: 90,
+          origin: { y: 0.45 },
+          colors: ['#186049', '#4A943E', '#D98327', '#ECE8AF'],
+        });
+      } catch {
+        // Ignore
+      }
+    }, 680);
+
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      window.clearTimeout(finaleTimer);
+    };
+  }, [isOpen, usesCount, cardNumber]);
+
+  if (!isOpen || !loyaltyCelebration) return null;
+
+  const handleViewStampCard = () => {
+    closeLoyaltyCelebration();
+    setActiveTab('rewards');
+  };
+
+  const handleStartNext = async () => {
+    if (!isFullCardCurrentlyDisplayed) {
+      closeLoyaltyCelebration();
+      setActiveTab('rewards');
+      return;
+    }
+    setIsResettingCard(true);
+    await startNextLoyaltyCard();
+    setIsResettingCard(false);
+    setActiveTab('rewards');
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      onClick={closeLoyaltyCelebration}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="loyalty-celebration-title"
+    >
+      <div
+        className="relative w-full max-w-sm rounded-[28px] bg-[#FAF9F5] border-2 border-[#D98327]/70 p-6 shadow-tactile-fab overflow-hidden animate-loyalty-modal text-center"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Subtle Diagonal Foil Shimmer Across Card */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-white/55 to-transparent animate-loyalty-shimmer" />
+        </div>
+
+        {/* Close Button */}
+        <button
+          type="button"
+          onClick={closeLoyaltyCelebration}
+          aria-label="Close milestone celebration"
+          className="absolute top-3.5 right-3.5 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[#2D3E35] hover:bg-[#ECE8AF]/70 transition-colors z-10 focus-visible:outline-2 focus-visible:outline-[#186049]"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {/* Expanding Seal & Radial Burst */}
+        <div className="relative mx-auto w-24 h-24 flex items-center justify-center mt-1 mb-4">
+          <div className="absolute inset-0 rounded-full border-2 border-[#D98327]/55 animate-loyalty-ring" />
+          <div
+            className="absolute inset-2 rounded-full border-2 border-[#186049]/45 animate-loyalty-ring"
+            style={{ animationDelay: '0.6s' }}
+          />
+          <Leaf
+            className="w-4 h-4 text-[#4A943E] absolute -top-1 -left-2 animate-loyalty-spark"
+            style={{ animationDelay: '0.1s' }}
+          />
+          <Sparkles
+            className="w-4 h-4 text-[#D98327] absolute -top-1 -right-2 animate-loyalty-spark"
+            style={{ animationDelay: '0.7s' }}
+          />
+          <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-[#D98327] to-[#b56714] text-white flex flex-col items-center justify-center shadow-lg border-4 border-[#ECE8AF]">
+            <Trophy className="w-7 h-7" />
+            <span className="text-[11px] font-extrabold tracking-tight tabular-nums leading-none mt-0.5">
+              {usesCount} USES
+            </span>
+          </div>
+        </div>
+
+        {/* Milestone Copy */}
+        <p className="text-xs font-extrabold uppercase tracking-wider text-[#186049]">
+          Green Loyalty Milestone · Every 5 Uses
+        </p>
+        <h2
+          id="loyalty-celebration-title"
+          className="text-2xl font-extrabold text-[#14261C] tracking-tight mt-1 text-balance"
+        >
+          5-Stamp Card Completed!
+        </h2>
+        <p className="text-xs text-[#2D3E35] mt-1.5 leading-relaxed">
+          Amazing habit! You reached{' '}
+          <strong className="text-[#14261C] tabular-nums">{usesCount} verified bag uses</strong> and
+          completed Loyalty Card #{cardNumber}.
+        </p>
+
+        {/* Sequential 5-Stamp Finale Row */}
+        <div className="my-5 rounded-2xl bg-[#ECE8AF] border border-[#E2DEC2] p-3.5 relative overflow-hidden">
+          <div className="grid grid-cols-5 gap-2">
+            {[1, 2, 3, 4, 5].map((idx) => {
+              const isRevealed = revealedCount >= idx;
+              return (
+                <div
+                  key={idx}
+                  className={`aspect-square rounded-xl flex flex-col items-center justify-center transition-all duration-200 ${
+                    isRevealed
+                      ? 'bg-[#FAF9F5] border-2 border-[#D98327] shadow-sm animate-loyalty-stamp-pop'
+                      : 'bg-[#FAF9F5]/45 border border-dashed border-[#D98327]/40 opacity-50'
+                  }`}
+                >
+                  <div
+                    className={`w-7 h-7 rounded-full flex items-center justify-center ${
+                      isRevealed ? 'bg-[#D98327] text-white' : 'bg-[#E2DEC2] text-[#707974]'
+                    }`}
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                  </div>
+                  <span className="text-[9px] font-extrabold text-[#14261C] mt-0.5 tabular-nums">
+                    #{idx}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Quantitative Celebration Metrics (Unboxed Clean Hairline Strip) */}
+        <div className="grid grid-cols-3 border-y border-[#E2DEC2] py-3 mb-5 text-center">
+          <div>
+            <p className="text-base font-extrabold text-[#14261C] tabular-nums">{usesCount}</p>
+            <p className="text-[11px] font-semibold text-[#707974]">Total Uses</p>
+          </div>
+          <div className="border-x border-[#E2DEC2]">
+            <p className="text-base font-extrabold text-[#186049] tabular-nums">#{cardNumber}</p>
+            <p className="text-[11px] font-semibold text-[#707974]">Card Done</p>
+          </div>
+          <div>
+            <p className="text-base font-extrabold text-[#D98327] tabular-nums">+250</p>
+            <p className="text-[11px] font-semibold text-[#707974]">Eco Pts/Card</p>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={handleStartNext}
+            disabled={isResettingCard}
+            className="w-full min-h-[44px] py-3 px-4 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-tactile-sm active:scale-[0.98] transition-all focus-visible:outline-2 focus-visible:outline-[#186049]"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>
+              {isResettingCard
+                ? 'Preparing Next Card...'
+                : isFullCardCurrentlyDisplayed
+                ? `Start Next 5-Use Card (#${cardNumber + 1})`
+                : 'Keep Collecting Next 5 Uses'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleViewStampCard}
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-full bg-[#ECE8AF]/70 hover:bg-[#ECE8AF] text-[#14261C] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#186049]"
+          >
+            <Award className="w-4 h-4 text-[#D98327]" />
+            <span>View Loyalty Stamp Card</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

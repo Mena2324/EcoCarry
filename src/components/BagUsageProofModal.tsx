@@ -16,6 +16,7 @@ import {
   AlertCircle,
   Sparkles,
   Trash2,
+  QrCode,
 } from 'lucide-react';
 
 async function compressImageToDataUrl(file: File): Promise<string> {
@@ -81,6 +82,9 @@ export const BagUsageProofModal: React.FC = () => {
     setIsBagProofModalOpen,
     selectedProofIdForBank,
     setSelectedProofIdForBank,
+    activeBags,
+    setScannerMode,
+    setIsScannerOpen,
     myBagProofs,
     submitBagUsageProof,
     submitBankDetailsForProof,
@@ -309,6 +313,34 @@ export const BagUsageProofModal: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {modalTab === 'submit' ? (
             <form onSubmit={handleSubmitProof} className="space-y-4">
+              {activeBags.length === 0 && (
+                <div className="rounded-2xl bg-[#fff3e0] border border-[#D98327]/50 p-3.5 space-y-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-[#D98327] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-extrabold text-[#14261C]">
+                        Activate an EcoCarry bag first
+                      </p>
+                      <p className="text-[11px] text-[#2D3E35] mt-0.5 leading-snug">
+                        Scan a bag QR (#GB-0001 to #GB-0200) to activate your bag before sending 3rd-party / outside-partner photo rewards.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleClose();
+                      setScannerMode('borrow');
+                      setIsScannerOpen(true);
+                    }}
+                    className="w-full min-h-[42px] py-2 px-3 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
+                  >
+                    <QrCode className="w-3.5 h-3.5 text-[#93d8bb]" />
+                    <span>Activate Bag QR Now</span>
+                  </button>
+                </div>
+              )}
+
               {/* Ask Customer: Eco Points or Money (RM) */}
               <div className="space-y-2">
                 <label className="block text-xs font-extrabold text-[#14261C]">
@@ -459,7 +491,7 @@ export const BagUsageProofModal: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={isSubmitting || isCompressing || !photoDataUrl}
+                disabled={isSubmitting || isCompressing || !photoDataUrl || activeBags.length === 0}
                 className="w-full min-h-[48px] py-3 px-4 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-tactile-sm transition-colors"
               >
                 <Send className="w-4 h-4 text-[#93d8bb]" />

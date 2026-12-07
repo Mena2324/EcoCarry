@@ -18,6 +18,7 @@ import { BagUsageProofModal } from './components/BagUsageProofModal';
 import { PrivacyNoticeModal } from './components/PrivacyNoticeModal';
 import { AccountDeletionModal } from './components/AccountDeletionModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { LoyaltyCelebrationModal } from './components/LoyaltyCelebrationModal';
 
 const MainContent: React.FC = () => {
   const { activeTab, isAuthenticated } = useGreenBag();
@@ -75,6 +76,7 @@ const MainContent: React.FC = () => {
             <BagDetailsModal />
             <WeeklyEcoStoryModal />
             <BagUsageProofModal />
+            <LoyaltyCelebrationModal />
           </>
         )}
 
