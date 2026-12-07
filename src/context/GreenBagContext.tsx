@@ -9,6 +9,8 @@ import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
   fbSignOut,
   onAuthStateChanged,
   deleteUser,
@@ -119,6 +121,8 @@ interface GreenBagContextType {
   registerWithEmailPassword: (email: string, pass: string, name: string, faculty: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  verifyResetCode: (oobCode: string) => Promise<string>;
+  completePasswordReset: (oobCode: string, newPassword: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   logout: () => void;
   isCurrentUserAdmin: boolean;
@@ -378,8 +382,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const triggerLoyaltyCelebration = (usesCount?: number, cardNumber?: number) => {
     const resolvedCards =
       cardNumber ??
-      Math.max(1, loyaltyCompletedCards || Math.floor(Math.max(5, loyaltyTotalUses) / 5));
-    const resolvedUses = usesCount ?? Math.max(5, resolvedCards * 5);
+      Math.max(1, loyaltyCompletedCards || Math.floor(Math.max(25, loyaltyTotalUses) / 25));
+    const resolvedUses = usesCount ?? Math.max(25, resolvedCards * 25);
     setLoyaltyCelebration({
       isOpen: true,
       usesCount: resolvedUses,
@@ -400,7 +404,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         loyaltyCompletedCards,
         stampSlots.slice(0, 5).every((s) => s.isStamped) ? 1 : 0
       );
-      const baseUses = Math.max(loyaltyTotalUses, baseCards * 5);
+      const baseUses = Math.max(loyaltyTotalUses, baseCards * 25);
       await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
         totalUsesCount: baseUses,
         completedCardsCount: baseCards,
@@ -416,7 +420,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         )
       );
       setLoyaltyCelebration(null);
-      showToast(`Fresh 5-stamp card ready! Start Card #${baseCards + 1}.`, 'success');
+      showToast(`Fresh 5-stamp card ready! Collect 5 scans per stamp on Card #${baseCards + 1}.`, 'success');
     } catch (err) {
       console.error('Failed to start next loyalty card:', err);
     }
@@ -788,6 +792,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               studentName: d.studentName || prev.studentName,
               studentId: d.studentId || prev.studentId,
               faculty: d.faculty || prev.faculty,
+              tier: d.tier || prev.tier,
               points: d.points ?? 0,
               activeStreak: d.activeStreak ?? 0,
               bagsSavedTotal: d.bagsSavedTotal ?? 0,
@@ -879,21 +884,32 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             }
           });
 
+          const effectiveTotalUses = metaTotalUses !== null ? metaTotalUses : 0;
+          const isExactCardBoundary = effectiveTotalUses > 0 && effectiveTotalUses % 25 === 0;
+          const allFiveStoredStamped = [1, 2, 3, 4, 5].every((idx) => Boolean(stampMap[idx]?.isStamped));
+          const expectedOpenSlots = isExactCardBoundary
+            ? allFiveStoredStamped
+              ? 5
+              : 0
+            : Math.floor((effectiveTotalUses % 25) / 5);
+
           const nextSlots = Array.from({ length: 5 }, (_, i) => {
             const idx = i + 1;
-            return (
-              stampMap[idx] || {
-                index: idx,
-                isStamped: false,
-              }
-            );
+            const existing = stampMap[idx];
+            return {
+              index: idx,
+              isStamped: idx <= expectedOpenSlots,
+              ...(existing?.stampedDate ? { stampedDate: existing.stampedDate } : {}),
+              ...(existing?.bagRef ? { bagRef: existing.bagRef } : {}),
+            };
           });
 
-          const stampedCount = nextSlots.filter((s) => s.isStamped).length;
           setStampSlots(nextSlots);
-          setLoyaltyTotalUses(metaTotalUses !== null ? metaTotalUses : stampedCount);
+          setLoyaltyTotalUses(effectiveTotalUses);
           setLoyaltyCompletedCards(
-            metaCompletedCards !== null ? metaCompletedCards : stampedCount >= 5 ? 1 : 0
+            metaCompletedCards !== null
+              ? metaCompletedCards
+              : Math.floor(effectiveTotalUses / 25)
           );
         });
 
@@ -1102,12 +1118,62 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const sendPasswordReset = async (email: string) => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw new Error('Please enter a valid email address.');
+    }
     try {
-      await sendPasswordResetEmail(auth, email.trim());
-      showToast(`Password reset link sent to ${email}.`, 'success');
+      await sendPasswordResetEmail(auth, cleanEmail);
+      showToast(`Password reset link sent to ${cleanEmail}. Check Inbox & Spam.`, 'success');
     } catch (err: any) {
       console.error('Password reset error:', err);
-      showToast(err.message || 'Could not send reset email. Verify the address.', 'warning');
+      const code = err?.code || 'unknown';
+      let msg = 'Could not send reset email. Please check the address and try again.';
+      if (code === 'auth/invalid-email') {
+        msg = 'Please enter a valid email address.';
+      } else if (code === 'auth/user-not-found') {
+        msg = 'No account found with this email. Double-check the address or create a new account.';
+      } else if (code === 'auth/too-many-requests') {
+        msg = 'Too many reset attempts. Please wait a few minutes before requesting another link.';
+      } else if (code === 'auth/network-request-failed') {
+        msg = 'Network error reaching Firebase. Check your internet connection and retry.';
+      }
+      showToast(msg, 'warning');
+      throw new Error(msg);
+    }
+  };
+
+  const verifyResetCode = async (oobCode: string): Promise<string> => {
+    try {
+      return await verifyPasswordResetCode(auth, oobCode);
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/expired-action-code') {
+        throw new Error('This password reset link has expired. Please request a new one below.');
+      }
+      if (code === 'auth/invalid-action-code') {
+        throw new Error('This password reset link is invalid or was already used. Request a new link below.');
+      }
+      throw new Error(err?.message || 'Invalid password reset code.');
+    }
+  };
+
+  const completePasswordReset = async (oobCode: string, newPassword: string) => {
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('New password must be at least 6 characters long.');
+    }
+    try {
+      await confirmPasswordReset(auth, oobCode, newPassword);
+      showToast('Password updated! You can now sign in with your new password.', 'success');
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/weak-password') {
+        throw new Error('Please choose a stronger password (at least 6 characters).');
+      }
+      if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
+        throw new Error('Reset link expired or already used. Please request a new reset email.');
+      }
+      throw new Error(err?.message || 'Could not reset password. Please try again.');
     }
   };
 
@@ -1313,15 +1379,24 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           });
         }
 
-        // 3. Award +50 Eco Points; ONLY increment bagsSavedTotal & campus bag counter when linking a physical bag (GB-0001..GB-0200)
-        const bagIncrement = isCashierRepeatQr ? 0 : 1;
-        const co2Increment = isCashierRepeatQr ? 0 : 0.05;
+        // 3. Award +50 Eco Points and increase Personal Sustainability Impact (+1 bag saved, +0.05 kg CO2) on EVERY cashier scan
+        const bagIncrement = 1;
+        const co2Increment = 0.05;
+        const nextBagsSaved = currentBags + bagIncrement;
+        const nextCo2Saved = Number((currentCo2 + co2Increment).toFixed(2));
+        const nextTier: UserProfile['tier'] =
+          nextBagsSaved >= 50
+            ? 'ECO CHAMPION'
+            : nextBagsSaved >= 15
+            ? 'GREEN GUARDIAN'
+            : 'SEEDLING EXPLORER';
 
         if (userDoc.exists()) {
           transaction.update(userDocRef, {
             points: currentPoints + 50,
-            bagsSavedTotal: currentBags + bagIncrement,
-            co2SavedKg: Number((currentCo2 + co2Increment).toFixed(2)),
+            bagsSavedTotal: nextBagsSaved,
+            co2SavedKg: nextCo2Saved,
+            tier: nextTier,
             activeStreak: increment(1),
             updatedAt: serverTimestamp(),
           });
@@ -1330,7 +1405,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             studentName: user.studentName,
             studentId: user.studentId,
             faculty: user.faculty,
-            tier: user.tier,
+            tier: nextTier,
             points: 50,
             activeStreak: 1,
             bagsSavedTotal: bagIncrement,
@@ -1341,20 +1416,18 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           });
         }
 
-        // 4. Update campus collective milestone totals only when a new physical bag is signed in
-        if (!isCashierRepeatQr) {
-          transaction.set(
-            campusDocRef,
-            {
-              totalBagsEliminated: increment(1),
-              co2AvoidedKg: increment(0.05),
-              treesEquivalent: increment(1),
-              monthlyGoal: 180000,
-              lastCalculatedAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
-        }
+        // 4. Update campus collective milestone totals on every verified cashier bag reuse scan
+        transaction.set(
+          campusDocRef,
+          {
+            totalBagsEliminated: increment(1),
+            co2AvoidedKg: increment(0.05),
+            treesEquivalent: increment(1),
+            monthlyGoal: 180000,
+            lastCalculatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
 
         // 5. Log cashier scan activity with server timestamp
         transaction.set(actDocRef, {
@@ -1369,68 +1442,53 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       });
 
-      // Update 5-stamp loyalty passport and celebrate every 5th use (5, 10, 15, ...)
-      const currentFiveSlots = stampSlots.slice(0, 5);
-      const currentStampedCount = currentFiveSlots.filter((s) => s.isStamped).length;
-      const firstUnstamped = currentFiveSlots.findIndex((s) => !s.isStamped);
-      const nextTotalUses = Math.max(loyaltyTotalUses, currentStampedCount) + 1;
+      // Update 5-stamp loyalty passport: EVERY 5 cashier scans opens 1 gold stamp (25 scans = full 5-stamp card celebration)
+      const nextTotalUses = Math.max(loyaltyTotalUses, user.bagsSavedTotal) + 1;
       const nowIso = new Date().toISOString();
+      const justCompletedFullCard = nextTotalUses > 0 && nextTotalUses % 25 === 0;
+      const unlockedNewStamp = nextTotalUses > 0 && nextTotalUses % 5 === 0;
+      const completedCards = Math.floor(nextTotalUses / 25);
+      const stampsOpenInCurrentCard = justCompletedFullCard
+        ? 5
+        : Math.floor((nextTotalUses % 25) / 5);
 
-      if (firstUnstamped !== -1) {
-        const stampIndex = firstUnstamped + 1;
-        await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${stampIndex}`), {
-          userId: firebaseUser.uid,
-          index: stampIndex,
-          isStamped: true,
-          stampedDate: nowIso,
-          bagRef: normalizedId,
-        }).catch(() => {});
+      await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
+        totalUsesCount: nextTotalUses,
+        completedCardsCount: completedCards,
+        ...(justCompletedFullCard ? { lastCelebratedAt: nowIso } : {}),
+        updatedAt: nowIso,
+      }).catch(() => {});
 
-        if (stampIndex === 5) {
-          const nextCompletedCards = Math.max(loyaltyCompletedCards + 1, Math.floor(nextTotalUses / 5));
-          await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
-            totalUsesCount: nextTotalUses,
-            completedCardsCount: nextCompletedCards,
-            lastCelebratedAt: nowIso,
-          }).catch(() => {});
-          triggerLoyaltyCelebration(nextTotalUses, nextCompletedCards);
-        } else {
-          await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
-            totalUsesCount: nextTotalUses,
-            completedCardsCount: loyaltyCompletedCards,
-          }).catch(() => {});
-          triggerConfetti();
-        }
-      } else {
-        // Previous 5-stamp card was already full — roll cleanly onto slot #1 of the next 5-use card
-        const carriedCards = Math.max(loyaltyCompletedCards, 1);
-        await setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'loyalty-meta'), {
-          totalUsesCount: nextTotalUses,
-          completedCardsCount: carriedCards,
-        }).catch(() => {});
-        await Promise.all([
-          setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', 'slot-1'), {
+      await Promise.all(
+        [1, 2, 3, 4, 5].map((idx) =>
+          setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${idx}`), {
             userId: firebaseUser.uid,
-            index: 1,
-            isStamped: true,
-            stampedDate: nowIso,
-            bagRef: normalizedId,
-          }),
-          ...[2, 3, 4, 5].map((idx) =>
-            setDoc(doc(db, 'users', firebaseUser.uid, 'stamps', `slot-${idx}`), {
-              userId: firebaseUser.uid,
-              index: idx,
-              isStamped: false,
-            })
-          ),
-        ]).catch(() => {});
+            index: idx,
+            isStamped: idx <= stampsOpenInCurrentCard,
+            ...(idx <= stampsOpenInCurrentCard
+              ? { stampedDate: nowIso, bagRef: normalizedId }
+              : {}),
+          })
+        )
+      ).catch(() => {});
+
+      if (justCompletedFullCard) {
+        triggerLoyaltyCelebration(nextTotalUses, completedCards);
+      } else if (unlockedNewStamp) {
         triggerConfetti();
       }
 
+      const scansTowardNextStamp = nextTotalUses % 5;
+      const nextStampTargetIndex = Math.min(5, stampsOpenInCurrentCard + 1);
+
       showToast(
-        isCashierRepeatQr
-          ? `Cashier QR ${CASHIER_REPEAT_QR_ID} verified! Earned +50 Eco Points & 1 Gold Stamp.`
-          : `Bag #${normalizedId} linked & verified! Earned +50 Eco Points & 1 Gold Stamp.`,
+        justCompletedFullCard
+          ? `5/5 Stamps Unlocked! Card #${completedCards} completed (${nextTotalUses} scans). +50 Eco Pts & +1 Bag Saved!`
+          : unlockedNewStamp
+          ? `Stamp #${stampsOpenInCurrentCard} opened (${stampsOpenInCurrentCard}/5)! +50 Eco Pts & +1 Bag Saved.`
+          : `${
+              isCashierRepeatQr ? `Cashier QR ${CASHIER_REPEAT_QR_ID}` : `Bag #${normalizedId}`
+            } verified! +50 Eco Pts & +1 Bag Saved (${scansTowardNextStamp}/5 scans for Stamp #${nextStampTargetIndex}).`,
         'success'
       );
       setActiveTab('home');
@@ -3038,6 +3096,8 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         registerWithEmailPassword,
         resendVerificationEmail,
         sendPasswordReset,
+        verifyResetCode,
+        completePasswordReset,
         deleteAccount,
         logout,
         toastMessage,

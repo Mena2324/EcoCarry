@@ -143,14 +143,14 @@ export const LoyaltyCelebrationModal: React.FC = () => {
           <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-[#D98327] to-[#b56714] text-white flex flex-col items-center justify-center shadow-lg border-4 border-[#ECE8AF]">
             <Trophy className="w-7 h-7" />
             <span className="text-[11px] font-extrabold tracking-tight tabular-nums leading-none mt-0.5">
-              {usesCount} USES
+              {usesCount} SCANS
             </span>
           </div>
         </div>
 
         {/* Milestone Copy */}
         <p className="text-xs font-extrabold uppercase tracking-wider text-[#186049]">
-          Green Loyalty Milestone · Every 5 Uses
+          Green Loyalty Milestone · 5 Scans Per Stamp
         </p>
         <h2
           id="loyalty-celebration-title"
@@ -160,8 +160,8 @@ export const LoyaltyCelebrationModal: React.FC = () => {
         </h2>
         <p className="text-xs text-[#2D3E35] mt-1.5 leading-relaxed">
           Amazing habit! You reached{' '}
-          <strong className="text-[#14261C] tabular-nums">{usesCount} verified bag uses</strong> and
-          completed Loyalty Card #{cardNumber}.
+          <strong className="text-[#14261C] tabular-nums">{usesCount} cashier scans</strong> and
+          opened all 5 stamps on Loyalty Card #{cardNumber}.
         </p>
 
         {/* Sequential 5-Stamp Finale Row */}
@@ -198,7 +198,7 @@ export const LoyaltyCelebrationModal: React.FC = () => {
         <div className="grid grid-cols-3 border-y border-[#E2DEC2] py-3 mb-5 text-center">
           <div>
             <p className="text-base font-extrabold text-[#14261C] tabular-nums">{usesCount}</p>
-            <p className="text-[11px] font-semibold text-[#707974]">Total Uses</p>
+            <p className="text-[11px] font-semibold text-[#707974]">Total Scans</p>
           </div>
           <div className="border-x border-[#E2DEC2]">
             <p className="text-base font-extrabold text-[#186049] tabular-nums">#{cardNumber}</p>
@@ -223,8 +223,8 @@ export const LoyaltyCelebrationModal: React.FC = () => {
               {isResettingCard
                 ? 'Preparing Next Card...'
                 : isFullCardCurrentlyDisplayed
-                ? `Start Next 5-Use Card (#${cardNumber + 1})`
-                : 'Keep Collecting Next 5 Uses'}
+                ? `Start Next 5-Stamp Card (#${cardNumber + 1})`
+                : 'Keep Collecting Next Stamps'}
             </span>
           </button>
 

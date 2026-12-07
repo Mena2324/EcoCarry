@@ -34,6 +34,11 @@ export const RewardsView: React.FC = () => {
   const currentCardNumber = isCardComplete
     ? Math.max(1, loyaltyCompletedCards)
     : loyaltyCompletedCards + 1;
+  const linkedBagsSaved = Math.max(user.bagsSavedTotal, loyaltyTotalUses);
+  const linkedCo2Kg = Number(Math.max(user.co2SavedKg, linkedBagsSaved * 0.05).toFixed(2));
+  const scansTowardNextStamp = isCardComplete ? 5 : linkedBagsSaved % 5;
+  const scansLeftForNextStamp = isCardComplete ? 0 : 5 - scansTowardNextStamp;
+  const scansInCurrentCard = isCardComplete ? 25 : linkedBagsSaved % 25;
 
   // Trigger subtle in-card confetti shimmer when opening a completed 5-stamp card
   useEffect(() => {
@@ -102,25 +107,25 @@ export const RewardsView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#186049]">
               <span>APU Loyalty Card #{currentCardNumber}</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{stampedCount} of 5 Collected</span>
-              {loyaltyTotalUses > 0 && (
+              <span className="tabular-nums">{stampedCount} of 5 Stamps</span>
+              {linkedBagsSaved > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums text-[#2D3E35]">
-                    {loyaltyTotalUses} Total Uses
+                    {linkedBagsSaved} Cashier Scans
                   </span>
                 </>
               )}
             </div>
             <h2 className="text-lg font-extrabold text-[#14261C] mt-1 tracking-tight">
               {isCardComplete
-                ? '5-Use Milestone Unlocked!'
+                ? '5-Stamp Milestone Unlocked!'
                 : 'Cashier Scan Loyalty Passport'}
             </h2>
             <p className="text-xs text-[#2D3E35]">
               {isCardComplete
-                ? 'Celebration unlocked for completing 5 uses! Start your next 5-stamp card anytime.'
-                : 'Earn 1 gold stamp & +50 Eco Points every scan, plus a celebration every 5 uses.'}
+                ? 'All 5 stamps opened (25 cashier scans)! Start your next 5-stamp card anytime.'
+                : 'Every 5 cashier scans opens 1 Gold Stamp (+1 Bag Saved & +50 Eco Pts each scan).'}
             </p>
           </div>
           <div className="relative w-10 h-10 shrink-0 rounded-full bg-[#FAF9F5] border border-[#E2DEC2] flex items-center justify-center text-[#D98327] shadow-tactile-sm">
@@ -135,56 +140,79 @@ export const RewardsView: React.FC = () => {
           </div>
         </div>
 
-        {/* 5 Stamp Slots Grid */}
+        {/* 5 Stamp Slots Grid (Each slot unlocks at 5 cashier scans) */}
         <div className="relative grid grid-cols-5 gap-2.5 my-4">
-          {visibleStamps.map((slot, idx) => (
-            <div
-              key={`${slot.index}-${slot.isStamped ? 'stamped' : 'empty'}`}
-              style={
-                slot.isStamped && isCelebratingCard
-                  ? { animationDelay: `${idx * 85}ms` }
-                  : undefined
-              }
-              className={`aspect-square rounded-2xl flex flex-col items-center justify-center p-1 relative transition-all ${
-                slot.isStamped
-                  ? `bg-[#FAF9F5] border-2 border-[#D98327] shadow-sm scale-105 ${
-                      slot.index === stampedCount || isCardComplete
-                        ? 'animate-loyalty-stamp-pop'
-                        : ''
-                    }`
-                  : 'bg-[#FAF9F5]/60 border-2 border-dashed border-[#E2DEC2]'
-              }`}
-            >
-              {slot.isStamped ? (
-                <>
-                  <div className="w-8 h-8 rounded-full bg-[#D98327] text-white flex items-center justify-center shadow-inner">
-                    <Check className="w-4 h-4 stroke-[3]" />
-                  </div>
-                  <span className="text-[9px] font-extrabold text-[#D98327] mt-0.5 tabular-nums">
-                    #{slot.index}
+          {visibleStamps.map((slot, idx) => {
+            const isNextSlot = !slot.isStamped && slot.index === stampedCount + 1;
+            return (
+              <div
+                key={`${slot.index}-${slot.isStamped ? 'stamped' : 'empty'}`}
+                style={
+                  slot.isStamped && isCelebratingCard
+                    ? { animationDelay: `${idx * 85}ms` }
+                    : undefined
+                }
+                className={`aspect-square rounded-2xl flex flex-col items-center justify-center p-1 relative transition-all ${
+                  slot.isStamped
+                    ? `bg-[#FAF9F5] border-2 border-[#D98327] shadow-sm scale-105 ${
+                        slot.index === stampedCount || isCardComplete
+                          ? 'animate-loyalty-stamp-pop'
+                          : ''
+                      }`
+                    : isNextSlot
+                    ? 'bg-[#FAF9F5]/85 border-2 border-dashed border-[#186049]/60'
+                    : 'bg-[#FAF9F5]/60 border-2 border-dashed border-[#E2DEC2]'
+                }`}
+              >
+                {slot.isStamped ? (
+                  <>
+                    <div className="w-8 h-8 rounded-full bg-[#D98327] text-white flex items-center justify-center shadow-inner">
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    </div>
+                    <span className="text-[9px] font-extrabold text-[#D98327] mt-0.5 tabular-nums">
+                      #{slot.index}
+                    </span>
+                  </>
+                ) : isNextSlot ? (
+                  <>
+                    <span className="text-xs font-extrabold text-[#186049] tabular-nums">
+                      {scansTowardNextStamp}/5
+                    </span>
+                    <span className="text-[9px] font-bold text-[#707974]">
+                      scans
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs font-extrabold text-[#707974] tabular-nums">
+                    {slot.index * 5}
                   </span>
-                </>
-              ) : (
-                <span className="text-xs font-extrabold text-[#707974] tabular-nums">
-                  {slot.index}
-                </span>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
 
-        {/* Progress & Milestone Celebration Controls */}
+        {/* Progress, Sustainability Impact Link & Milestone Celebration Controls */}
         <div className="relative pt-2.5 border-t border-[#E2DEC2] space-y-2.5">
+          <div className="rounded-xl bg-[#FAF9F5]/80 border border-[#E2DEC2] px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-bold text-[#14261C]">
+              Personal Impact Linked
+            </span>
+            <span className="font-extrabold text-[#186049] tabular-nums">
+              {linkedBagsSaved} {linkedBagsSaved === 1 ? 'Bag' : 'Bags'} Saved · {linkedCo2Kg} kg CO₂
+            </span>
+          </div>
+
           <div className="flex items-center justify-between text-xs">
             <span className="text-[#2D3E35] font-semibold">
               {isCardComplete
-                ? `Card #${currentCardNumber} completed — ${currentCardNumber * 5} uses celebrated!`
-                : `${5 - stampedCount} cashier scan${
-                    5 - stampedCount === 1 ? '' : 's'
-                  } to trigger next 5-use celebration`}
+                ? `Card #${currentCardNumber} completed — ${currentCardNumber * 25} cashier scans!`
+                : `${scansLeftForNextStamp} more cashier scan${
+                    scansLeftForNextStamp === 1 ? '' : 's'
+                  } to open Stamp #${stampedCount + 1}`}
             </span>
             <span className="text-[11px] font-bold text-[#186049] tabular-nums">
-              {Math.min(100, Math.round((stampedCount / 5) * 100))}%
+              {scansInCurrentCard}/25 scans
             </span>
           </div>
 
@@ -194,7 +222,7 @@ export const RewardsView: React.FC = () => {
                 type="button"
                 onClick={() =>
                   triggerLoyaltyCelebration(
-                    Math.max(5, loyaltyCompletedCards * 5 || 5),
+                    Math.max(25, loyaltyCompletedCards * 25 || 25),
                     Math.max(1, loyaltyCompletedCards || 1)
                   )
                 }
@@ -211,7 +239,7 @@ export const RewardsView: React.FC = () => {
                   className="min-h-[44px] py-2 px-4 rounded-full bg-[#FAF9F5] hover:bg-white border border-[#D98327] text-[#14261C] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5 text-[#D98327]" />
-                  <span>Start Next 5-Use Card</span>
+                  <span>Start Next 5-Stamp Card</span>
                 </button>
               )}
             </div>

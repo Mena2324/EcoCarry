@@ -66,6 +66,8 @@ export const HomeView: React.FC = () => {
     setWeeklyStoryStartInManage,
     isCurrentUserAdmin,
     stampSlots,
+    loyaltyTotalUses,
+    loyaltyCompletedCards,
     activities,
     activeEvents,
     setIsScannerOpen,
@@ -139,6 +141,19 @@ export const HomeView: React.FC = () => {
   };
 
   const stampedCount = stampSlots.filter((s) => s.isStamped).length;
+  const personalBagsSaved = Math.max(user.bagsSavedTotal, loyaltyTotalUses);
+  const personalCo2Kg = Number(Math.max(user.co2SavedKg, personalBagsSaved * 0.05).toFixed(2));
+  const scansTowardNextStamp = personalBagsSaved % 5;
+  const scansNeededForNextStamp = 5 - scansTowardNextStamp;
+  const nextTierTarget = personalBagsSaved < 15 ? 15 : 50;
+  const nextTierLabel =
+    personalBagsSaved >= 50
+      ? 'Eco Champion Unlocked'
+      : personalBagsSaved < 15
+      ? `${15 - personalBagsSaved} to Green Guardian`
+      : `${50 - personalBagsSaved} to Eco Champion`;
+  const currentStampCardNumber =
+    stampedCount >= 5 ? Math.max(1, loyaltyCompletedCards) : loyaltyCompletedCards + 1;
 
   const handleReturnDirect = (bagId: string) => {
     setPreselectedBagIdForReturn(bagId);
@@ -377,20 +392,24 @@ export const HomeView: React.FC = () => {
           <div className="grid grid-cols-2 gap-4 mt-2">
             <div>
               <div className="flex items-baseline gap-1">
-                <span className="text-3xl sm:text-4xl font-extrabold text-[#186049] tracking-tight">
-                  {activeBags.length}
+                <span className="text-3xl sm:text-4xl font-extrabold text-[#186049] tracking-tight tabular-nums">
+                  {personalBagsSaved}
                 </span>
-                <span className="text-xs font-bold text-[#2D3E35]">bags saved</span>
+                <span className="text-xs font-bold text-[#2D3E35]">
+                  {personalBagsSaved === 1 ? 'bag saved' : 'bags saved'}
+                </span>
               </div>
               <div className="mt-2 flex items-center gap-1.5">
                 <div className="flex-1 bg-[#FAF9F5] h-2 rounded-full overflow-hidden border border-[#E2DEC2]">
                   <div
                     className="bg-[#4A943E] h-full rounded-full transition-all duration-700"
-                    style={{ width: `${Math.min(100, (activeBags.length / 50) * 100)}%` }}
+                    style={{
+                      width: `${Math.min(100, (personalBagsSaved / nextTierTarget) * 100)}%`,
+                    }}
                   />
                 </div>
                 <span className="text-[11px] font-bold text-[#186049]">
-                  {Math.max(0, 50 - activeBags.length)} to Next Tier
+                  {nextTierLabel}
                 </span>
               </div>
             </div>
@@ -398,33 +417,38 @@ export const HomeView: React.FC = () => {
             <div className="border-l border-[#E2DEC2]/80 pl-4 flex flex-col justify-center">
               <span className="text-xs text-[#2D3E35] font-semibold">CO₂ Offset</span>
               <div className="flex items-baseline gap-1">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#14261C]">
-                  {user.co2SavedKg}
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#14261C] tabular-nums">
+                  {personalCo2Kg}
                 </span>
                 <span className="text-xs font-bold text-[#4A943E]">kg avoided</span>
               </div>
               <span className="text-[11px] text-[#2D3E35] mt-1 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#186049]" /> 100% Cotton reusable
+                <ShieldCheck className="w-3.5 h-3.5 text-[#186049]" /> 5 scans = 1 stamp unlocked
               </span>
             </div>
           </div>
 
-          {/* Quick link to stamp card reward */}
+          {/* Quick link connecting Sustainability Impact directly to Loyalty Stamp Card */}
           <div
             onClick={() => setActiveTab('rewards')}
-            className="mt-4 pt-3 border-t border-[#E2DEC2] flex items-center justify-between cursor-pointer hover:opacity-90 transition-opacity"
+            className="mt-4 pt-3 border-t border-[#E2DEC2] flex items-center justify-between gap-2 cursor-pointer hover:opacity-90 transition-opacity"
           >
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#186049] text-white flex items-center justify-center text-xs font-bold">
-                {stampedCount}
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-[#186049] text-white flex items-center justify-center text-xs font-bold shrink-0 tabular-nums">
+                {stampedCount}/5
               </div>
-              <span className="text-xs font-semibold text-[#14261C]">
-                {stampedCount >= 5
-                  ? 'Stamp card completed! (5/5 collected)'
-                  : `${5 - stampedCount} more stamp${5 - stampedCount === 1 ? '' : 's'} to complete your 5-stamp card`}
-              </span>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-[#14261C] truncate">
+                  {stampedCount >= 5
+                    ? `Stamp Card #${currentStampCardNumber} completed! (${personalBagsSaved} scans)`
+                    : `Stamp #${stampedCount + 1}: ${scansTowardNextStamp}/5 scans (${scansNeededForNextStamp} more)`}
+                </span>
+                <span className="block text-[10px] text-[#2D3E35] truncate">
+                  Every 5 cashier scans opens 1 gold stamp (+0.05 kg CO₂ each)
+                </span>
+              </div>
             </div>
-            <span className="text-xs font-bold text-[#186049] flex items-center">
+            <span className="text-xs font-bold text-[#186049] flex items-center shrink-0">
               View Stamps <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </div>

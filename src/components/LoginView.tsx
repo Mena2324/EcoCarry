@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useGreenBag } from '../context/GreenBagContext';
 import {
   Leaf,
@@ -8,14 +8,13 @@ import {
   Eye,
   EyeOff,
   Check,
-  Sparkles,
   ShieldCheck,
   ArrowRight,
   UserPlus,
   LogIn,
   KeyRound,
   AlertCircle,
-  HelpCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -25,6 +24,8 @@ export const LoginView: React.FC = () => {
     loginWithEmailPassword,
     registerWithEmailPassword,
     sendPasswordReset,
+    verifyResetCode,
+    completePasswordReset,
     setIsPrivacyNoticeOpen,
   } = useGreenBag();
 
@@ -44,6 +45,37 @@ export const LoginView: React.FC = () => {
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetSubmitted, setResetSubmitted] = useState(false);
+  const [resetOobCode, setResetOobCode] = useState<string | null>(null);
+  const [resetOobEmail, setResetOobEmail] = useState<string>('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordResetCompleted, setPasswordResetCompleted] = useState(false);
+
+  // Detect Firebase password reset link parameters (?mode=resetPassword&oobCode=...) if returned to app
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    const code = params.get('oobCode');
+    if (mode === 'resetPassword' && code) {
+      setIsForgotPasswordOpen(true);
+      setIsLoading(true);
+      verifyResetCode(code)
+        .then((accountEmail) => {
+          setResetOobCode(code);
+          setResetOobEmail(accountEmail);
+          setEmail(accountEmail);
+          setErrorMessage(null);
+        })
+        .catch((err: any) => {
+          setErrorMessage(err?.message || 'Password reset link is invalid or expired.');
+          setResetOobCode(null);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    }
+  }, []);
 
   const faculties = [
     'School of Technology & AI',
@@ -110,16 +142,59 @@ export const LoginView: React.FC = () => {
     }
   };
 
+  const openForgotPassword = () => {
+    setErrorMessage(null);
+    setResetSubmitted(false);
+    setPasswordResetCompleted(false);
+    setResetEmail((prev) => prev || email.trim());
+    setIsForgotPasswordOpen(true);
+  };
+
   const handlePasswordResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resetEmail.trim() || !resetEmail.includes('@')) {
+    setErrorMessage(null);
+    const targetEmail = resetEmail.trim();
+    if (!targetEmail || !targetEmail.includes('@')) {
       setErrorMessage('Please provide a valid email to receive the reset link.');
       return;
     }
     setIsLoading(true);
     try {
-      await sendPasswordReset(resetEmail.trim());
+      await sendPasswordReset(targetEmail);
       setResetSubmitted(true);
+    } catch (err: any) {
+      setResetSubmitted(false);
+      setErrorMessage(err?.message || 'Could not send reset email. Please verify your email address.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCompleteNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    if (!resetOobCode) return;
+    if (newPassword.length < 6) {
+      setErrorMessage('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setErrorMessage('Passwords do not match.');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await completePasswordReset(resetOobCode, newPassword);
+      setPasswordResetCompleted(true);
+      setResetOobCode(null);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('mode');
+        url.searchParams.delete('oobCode');
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Could not update password. Please request a new reset email.');
     } finally {
       setIsLoading(false);
     }
@@ -205,19 +280,24 @@ export const LoginView: React.FC = () => {
           </div>
         )}
 
-        {/* Forgot Password Flow */}
+        {/* Forgot Password & Recovery Flow */}
         {isForgotPasswordOpen ? (
           <div className="p-5 rounded-[22px] bg-[#FAF9F5] border border-[#E2DEC2] shadow-tactile-sm">
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#E2DEC2]">
               <div className="flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-[#186049]" />
-                <h3 className="text-sm font-extrabold text-[#14261C]">Reset Password</h3>
+                <h3 className="text-sm font-extrabold text-[#14261C]">
+                  {resetOobCode ? 'Set a New Password' : 'Recover Password'}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setIsForgotPasswordOpen(false);
                   setResetSubmitted(false);
+                  setPasswordResetCompleted(false);
+                  setResetOobCode(null);
+                  setErrorMessage(null);
                 }}
                 className="text-xs font-semibold text-[#707974] hover:text-[#14261C]"
               >
@@ -225,30 +305,113 @@ export const LoginView: React.FC = () => {
               </button>
             </div>
 
-            {resetSubmitted ? (
-              <div className="py-4 text-center space-y-2">
+            {passwordResetCompleted ? (
+              <div className="py-4 text-center space-y-2.5">
                 <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mx-auto">
                   <Check className="w-5 h-5 stroke-[2.5]" />
                 </div>
-                <p className="text-xs font-bold text-[#14261C]">Check your university inbox</p>
+                <p className="text-xs font-extrabold text-[#14261C]">Password Updated!</p>
                 <p className="text-[11px] text-[#2D3E35]">
-                  A password reset link was sent to <strong>{resetEmail}</strong>.
+                  Your password for <strong>{resetOobEmail || email}</strong> has been changed. You can sign in now.
                 </p>
                 <button
                   type="button"
                   onClick={() => {
                     setIsForgotPasswordOpen(false);
-                    setResetSubmitted(false);
+                    setPasswordResetCompleted(false);
+                    setPassword('');
                   }}
-                  className="mt-3 px-4 py-2 rounded-full bg-[#186049] text-white text-xs font-bold"
+                  className="mt-2 px-5 py-2.5 rounded-full bg-[#186049] text-white text-xs font-bold"
                 >
-                  Return to Sign In
+                  Sign In Now
                 </button>
+              </div>
+            ) : resetOobCode ? (
+              <form onSubmit={handleCompleteNewPassword} className="space-y-3">
+                <p className="text-[11px] text-[#2D3E35]">
+                  Choose a new password for <strong>{resetOobEmail}</strong>.
+                </p>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="New password (min 6 characters)"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    minLength={6}
+                    required
+                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-10 text-xs text-[#14261C] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#707974] hover:text-[#14261C]"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Confirm new password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    minLength={6}
+                    required
+                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-3 text-xs text-[#14261C] outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full min-h-[44px] py-3 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white font-bold text-xs shadow-tactile-sm transition-all"
+                >
+                  {isLoading ? 'Updating Password...' : 'Save New Password'}
+                </button>
+              </form>
+            ) : resetSubmitted ? (
+              <div className="py-3 text-center space-y-3">
+                <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mx-auto">
+                  <Check className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-[#14261C]">Reset Link Sent!</p>
+                  <p className="text-[11px] text-[#2D3E35] mt-1 leading-relaxed">
+                    We sent a password reset link to <strong>{resetEmail}</strong>. Open the link in your email to set a new password, then come back here to sign in.
+                  </p>
+                  <p className="text-[10px] text-[#707974] mt-1.5">
+                    Tip: Check your Spam/Junk folder if it doesn&apos;t appear within 1 minute.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={handlePasswordResetSubmit}
+                    className="flex-1 min-h-[42px] py-2 px-3 rounded-full bg-white border border-[#E2DEC2] hover:bg-[#def3e3]/50 text-[#14261C] text-xs font-bold flex items-center justify-center gap-1"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Resend Link</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsForgotPasswordOpen(false);
+                      setResetSubmitted(false);
+                      setEmail(resetEmail);
+                      setErrorMessage(null);
+                    }}
+                    className="flex-1 min-h-[42px] py-2 px-3 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold"
+                  >
+                    Back to Sign In
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handlePasswordResetSubmit} className="space-y-3">
-                <p className="text-[11px] text-[#2D3E35]">
-                  Enter your registered campus email to receive a password reset link from Firebase Auth.
+                <p className="text-[11px] text-[#2D3E35] leading-relaxed">
+                  Enter your registered email address below and we&apos;ll send you a secure link to reset your password and recover your account.
                 </p>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
@@ -264,10 +427,14 @@ export const LoginView: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-3 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white font-bold text-xs shadow-tactile-sm transition-all"
+                  className="w-full min-h-[44px] py-3 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white font-bold text-xs shadow-tactile-sm transition-all"
                 >
-                  {isLoading ? 'Sending...' : 'Send Password Reset Email'}
+                  {isLoading ? 'Sending Reset Link...' : 'Send Password Reset Link'}
                 </button>
+                <p className="text-[10px] text-[#707974] text-center leading-snug">
+                  Signed up with Google before? You can also tap Back and choose{' '}
+                  <strong className="text-[#14261C]">Continue with Google</strong> without needing a password.
+                </p>
               </form>
             )}
           </div>
@@ -376,8 +543,8 @@ export const LoginView: React.FC = () => {
                   {authMode === 'signin' && (
                     <button
                       type="button"
-                      onClick={() => setIsForgotPasswordOpen(true)}
-                      className="text-[10px] font-bold text-[#186049] hover:underline"
+                      onClick={openForgotPassword}
+                      className="text-[11px] font-bold text-[#186049] hover:underline py-1"
                     >
                       Forgot Password?
                     </button>
