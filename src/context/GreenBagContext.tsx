@@ -1330,11 +1330,11 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           if (bagData.status === 'borrowed' || bagData.currentBorrowerId) {
             if (bagData.currentBorrowerId === firebaseUser.uid) {
               throw new Error(
-                `Bag #${bagData.bagNumber} is already linked to your account. Only Cashier QR ${CASHIER_REPEAT_QR_ID} can be scanned repeatedly for +50 points.`
+                `This bag (#${bagData.bagNumber}) is already in use on your account. Scan Cashier QR ${CASHIER_REPEAT_QR_ID} for repeat +50 points scans.`
               );
             }
             throw new Error(
-              `This QR code (#${bagData.bagNumber}) is already linked to another account. It cannot be used until reported as missing.`
+              `This bag (#${bagData.bagNumber}) is already in use by another account. It cannot be scanned until returned or reported missing.`
             );
           }
 

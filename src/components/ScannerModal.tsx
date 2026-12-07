@@ -36,6 +36,7 @@ export const ScannerModal: React.FC = () => {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
+  const [scanWarning, setScanWarning] = useState<string | null>(null);
 
   // Return step state
   const [selectedReturnBagId, setSelectedReturnBagId] = useState<string>(
@@ -76,8 +77,10 @@ export const ScannerModal: React.FC = () => {
       stopCamera();
       setIsVerifying(false);
       isVerifyingRef.current = false;
+      setScanWarning(null);
       return;
     }
+    setScanWarning(null);
 
     let isMounted = true;
 
@@ -176,13 +179,13 @@ export const ScannerModal: React.FC = () => {
 
       if (isCashierRepeatQr) {
         if (activeBags.length === 0) {
+          const msg = `Activate a bag (#GB-0001 to #GB-0200) first before scanning Cashier QR (${CASHIER_REPEAT_QR_ID}).`;
           lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
-          showToast(
-            `Activate a bag (#GB-0001 to #GB-0200) first before scanning Cashier QR (${CASHIER_REPEAT_QR_ID}).`,
-            'warning'
-          );
+          setScanWarning(msg);
+          showToast(msg, 'warning');
           return;
         }
+        setScanWarning(null);
         isVerifyingRef.current = true;
         setIsVerifying(true);
         try {
@@ -193,6 +196,7 @@ export const ScannerModal: React.FC = () => {
           );
           if (success) {
             setManualCode('');
+            setScanWarning(null);
             await stopCamera();
             setIsScannerOpen(false);
             setActiveTab('home');
@@ -211,40 +215,34 @@ export const ScannerModal: React.FC = () => {
       );
 
       if (!targetBag) {
+        const msg = `Unrecognized QR Code "${bagId}". Only official bag QR codes (#GB-0001 to #GB-0200) or Cashier QR (${CASHIER_REPEAT_QR_ID}) are accepted.`;
         lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
-        showToast(
-          `Unrecognized QR Code "${bagId}". Only official bag QR codes (#GB-0001 to #GB-0200) or Cashier QR (${CASHIER_REPEAT_QR_ID}) are accepted.`,
-          'warning'
-        );
+        setScanWarning(msg);
+        showToast(msg, 'warning');
         return;
       }
 
       if (targetBag.status === 'missing') {
+        const msg = `Bag #${targetBag.bagNumber} is currently flagged as missing and cannot be scanned.`;
         lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
-        showToast(
-          `Bag #${targetBag.bagNumber} is currently flagged as missing and cannot be scanned.`,
-          'warning'
-        );
+        setScanWarning(msg);
+        showToast(msg, 'warning');
         return;
       }
 
       // Block repeat scans on GB-0001..GB-0200 once linked to ANY account (including same owner)
       if (targetBag.status === 'borrowed' || targetBag.currentBorrowerId) {
         lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
-        if (targetBag.currentBorrowerId === firebaseUser?.uid) {
-          showToast(
-            `Bag #${targetBag.bagNumber} is already linked to your account. Use Cashier QR ${CASHIER_REPEAT_QR_ID} for repeat +50 points scans.`,
-            'warning'
-          );
-        } else {
-          showToast(
-            `Bag #${targetBag.bagNumber} is already linked to another account. It cannot be used until reported as missing.`,
-            'warning'
-          );
-        }
+        const msg =
+          targetBag.currentBorrowerId === firebaseUser?.uid
+            ? `This bag (#${targetBag.bagNumber}) is already in use on your account. Scan Cashier QR ${CASHIER_REPEAT_QR_ID} for repeat +50 points scans.`
+            : `This bag (#${targetBag.bagNumber}) is already in use by another user. It cannot be activated until returned or reported missing.`;
+        setScanWarning(msg);
+        showToast(msg, 'warning');
         return;
       }
 
+      setScanWarning(null);
       isVerifyingRef.current = true;
       setIsVerifying(true);
       try {
@@ -255,11 +253,13 @@ export const ScannerModal: React.FC = () => {
         );
         if (success) {
           setManualCode('');
+          setScanWarning(null);
           await stopCamera();
           setIsScannerOpen(false);
           setActiveTab('home');
         } else {
           lastRejectedCodeRef.current = { code: rawText, at: Date.now() };
+          setScanWarning(`This bag (#${targetBag.bagNumber}) is already in use or cannot be verified right now.`);
         }
       } finally {
         isVerifyingRef.current = false;
@@ -386,6 +386,26 @@ export const ScannerModal: React.FC = () => {
             </p>
           </div>
 
+          {scanWarning && (
+            <div
+              role="alert"
+              className="w-full mt-3 p-3.5 rounded-2xl bg-[#ffdcc1] border-2 border-[#D98327] text-[#5f3300] flex items-start gap-2.5 shadow-tactile-sm"
+            >
+              <AlertCircle className="w-4 h-4 text-[#D98327] shrink-0 mt-0.5" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold leading-snug">{scanWarning}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScanWarning(null)}
+                aria-label="Dismiss warning"
+                className="p-0.5 rounded-full hover:bg-black/10 shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {cameraError && (
             <p className="text-[11px] text-[#ffbd82] mt-2 flex items-center gap-1 text-center bg-black/40 p-2 rounded-xl">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -427,7 +447,10 @@ export const ScannerModal: React.FC = () => {
                         : 'Enter Cashier or Bag QR (e.g. GB-1111)'
                     }
                     value={manualCode}
-                    onChange={(e) => setManualCode(e.target.value)}
+                    onChange={(e) => {
+                      setManualCode(e.target.value);
+                      if (scanWarning) setScanWarning(null);
+                    }}
                     disabled={isVerifying}
                     className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-3.5 pr-24 text-xs text-[#14261C] placeholder:text-[#707974] outline-none transition-all"
                   />

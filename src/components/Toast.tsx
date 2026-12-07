@@ -8,7 +8,7 @@ export const Toast: React.FC = () => {
   if (!toastMessage) return null;
 
   return (
-    <div className="fixed top-18 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[90%] pointer-events-none transition-all duration-300">
+    <div className="fixed top-18 left-1/2 -translate-x-1/2 z-[80] max-w-sm w-[90%] pointer-events-none transition-all duration-300">
       <div
         className={`p-3.5 rounded-2xl shadow-tactile-fab border flex items-center gap-2.5 backdrop-blur-md ${
           toastMessage.type === 'warning'
