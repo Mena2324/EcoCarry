@@ -1,0 +1,46 @@
+{
+  "Rainforest": {
+    "hex": "#1F5C3F",
+    "use": "Primary, about 50%. Logo, straps, dark surfaces"
+  },
+  "Canvas cream": {
+    "hex": "#F6F1E7",
+    "use": "About 30%. Backgrounds and natural bag fabric"
+  },
+  "Pandan": {
+    "hex": "#8DBF4C",
+    "use": "About 12%. Rewards and highlights. Never inside the logo"
+  },
+  "Ink": {
+    "hex": "#16201B",
+    "use": "Text"
+  },
+  "Bunga Raya red": {
+    "hex": "#D7263D",
+    "use": "Deals and stamps only, used sparingly"
+  },
+  "Forest deep": {
+    "hex": "#174A32",
+    "use": "Supporting green for prints"
+  },
+  "Forest mid": {
+    "hex": "#2E7050",
+    "use": "Supporting green for prints"
+  },
+  "Sage": {
+    "hex": "#A9C7B3",
+    "use": "Supporting green for prints; Jalan-Jalan bag background"
+  },
+  "Bag fabric": {
+    "hex": "#EFE7D6",
+    "use": "Rendered canvas fabric colour"
+  },
+  "Sun yellow": {
+    "hex": "#F2C14E",
+    "use": "Jalan-Jalan prints only: the striped sun and gold details"
+  },
+  "Light sage": {
+    "hex": "#C3D8C9",
+    "use": "Jalan-Jalan prints only: far hills, water ripples"
+  }
+}

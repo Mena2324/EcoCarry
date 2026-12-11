@@ -306,18 +306,18 @@ export const ScannerModal: React.FC = () => {
   if (!isScannerOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#14261C] text-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#16201B] text-[#F6F1E7]">
       {/* Top App Bar */}
-      <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/10 bg-[#14261C]/90 backdrop-blur-md z-10">
-        <div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[#4A943E] block">
+      <div className="flex items-center justify-between gap-2 px-4 sm:px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-white/10 bg-[#16201B]/95 backdrop-blur-md z-10">
+        <div className="min-w-0 flex-1">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[#8DBF4C] block truncate">
             {scannerMode === 'borrow'
               ? activeBags.length === 0
                 ? 'Step 1 · Bag Activation'
                 : 'Cashier QR Verification'
               : 'Kiosk Drop-Off'}
           </span>
-          <h2 className="text-lg font-extrabold tracking-tight text-[#FAF9F5]">
+          <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#F6F1E7] truncate">
             {scannerMode === 'borrow'
               ? activeBags.length === 0
                 ? 'Activate Bag QR & Earn +50 Pts'
@@ -326,11 +326,11 @@ export const ScannerModal: React.FC = () => {
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setTorchOn(!torchOn)}
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-              torchOn ? 'bg-[#D98327] text-white shadow-tactile-sm' : 'bg-white/10 hover:bg-white/20 text-white'
+              torchOn ? 'bg-[#F2C14E] text-[#16201B] shadow-tactile-sm' : 'bg-white/10 hover:bg-white/20 text-[#F6F1E7]'
             }`}
             title="Toggle Light"
           >
@@ -342,7 +342,7 @@ export const ScannerModal: React.FC = () => {
               stopCamera();
               setIsScannerOpen(false);
             }}
-            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-[#F6F1E7] flex items-center justify-center transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -350,25 +350,25 @@ export const ScannerModal: React.FC = () => {
       </div>
 
       {/* Main Viewfinder Center Stage */}
-      <div className="relative flex-1 flex flex-col items-center justify-center px-4 overflow-y-auto py-4">
-        <div className="flex flex-col items-center w-full max-w-sm">
+      <div className="relative flex-1 flex flex-col items-center px-4 overflow-y-auto py-3 sm:py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col items-center w-full max-w-sm my-auto">
           {/* Real Html5Qrcode Camera Scanner Container */}
-          <div className="relative w-[260px] h-[260px] rounded-[24px] overflow-hidden bg-black/50 border border-white/15 shadow-tactile-fab flex items-center justify-center">
+          <div className="relative w-[216px] h-[216px] sm:w-[260px] sm:h-[260px] rounded-[24px] overflow-hidden bg-black/50 border border-white/15 shadow-tactile-fab flex items-center justify-center">
             <div id="html5-qr-reader" className="w-full h-full object-cover" />
 
-            {/* Four corner brackets */}
-            <div className="absolute top-2 left-2 w-8 h-8 border-t-[3px] border-l-[3px] border-[#4A943E] rounded-tl-xl pointer-events-none z-20" />
-            <div className="absolute top-2 right-2 w-8 h-8 border-t-[3px] border-r-[3px] border-[#4A943E] rounded-tr-xl pointer-events-none z-20" />
-            <div className="absolute bottom-2 left-2 w-8 h-8 border-b-[3px] border-l-[3px] border-[#4A943E] rounded-bl-xl pointer-events-none z-20" />
-            <div className="absolute bottom-2 right-2 w-8 h-8 border-b-[3px] border-r-[3px] border-[#4A943E] rounded-br-xl pointer-events-none z-20" />
+            {/* Four corner brackets (Pandan #8DBF4C) */}
+            <div className="absolute top-2 left-2 w-8 h-8 border-t-[3px] border-l-[3px] border-[#8DBF4C] rounded-tl-xl pointer-events-none z-20" />
+            <div className="absolute top-2 right-2 w-8 h-8 border-t-[3px] border-r-[3px] border-[#8DBF4C] rounded-tr-xl pointer-events-none z-20" />
+            <div className="absolute bottom-2 left-2 w-8 h-8 border-b-[3px] border-l-[3px] border-[#8DBF4C] rounded-bl-xl pointer-events-none z-20" />
+            <div className="absolute bottom-2 right-2 w-8 h-8 border-b-[3px] border-r-[3px] border-[#8DBF4C] rounded-br-xl pointer-events-none z-20" />
 
             {/* Animated scan beam */}
-            <div className="absolute inset-x-2 h-1 bg-gradient-to-r from-transparent via-[#4A943E] to-transparent shadow-[0_0_12px_#4A943E] animate-scan-beam pointer-events-none z-20" />
+            <div className="absolute inset-x-2 h-1 bg-gradient-to-r from-transparent via-[#8DBF4C] to-transparent shadow-[0_0_12px_#8DBF4C] animate-scan-beam pointer-events-none z-20" />
 
             {(cameraStatus === 'starting' || isVerifying) && (
-              <div className="absolute inset-0 bg-black/65 flex flex-col items-center justify-center z-30 text-center p-4">
-                <RefreshCw className="w-8 h-8 text-[#4A943E] animate-spin mb-2" />
-                <span className="text-xs font-semibold text-white/95">
+              <div className="absolute inset-0 bg-[#16201B]/75 flex flex-col items-center justify-center z-30 text-center p-4">
+                <RefreshCw className="w-8 h-8 text-[#8DBF4C] animate-spin mb-2" />
+                <span className="text-xs font-semibold text-[#F6F1E7]">
                   {isVerifying ? 'Verifying QR & Adding +50 Eco Points...' : 'Starting Camera...'}
                 </span>
               </div>
@@ -376,8 +376,8 @@ export const ScannerModal: React.FC = () => {
           </div>
 
           {/* Reticle Instructions */}
-          <div className="mt-4 px-4 py-2 rounded-full bg-[#14261C]/90 border border-white/20 text-center shadow-md">
-            <p className="text-xs font-semibold text-white tracking-wide">
+          <div className="mt-3 sm:mt-4 px-4 py-2 rounded-full bg-[#174A32] border border-[#A9C7B3]/25 text-center shadow-md">
+            <p className="text-xs font-semibold text-[#F6F1E7] tracking-wide">
               {scannerMode === 'borrow'
                 ? activeBags.length === 0
                   ? 'Scan your bag QR (#GB-0001–#GB-0200) to activate first'
@@ -389,9 +389,9 @@ export const ScannerModal: React.FC = () => {
           {scanWarning && (
             <div
               role="alert"
-              className="w-full mt-3 p-3.5 rounded-2xl bg-[#ffdcc1] border-2 border-[#D98327] text-[#5f3300] flex items-start gap-2.5 shadow-tactile-sm"
+              className="w-full mt-3 p-3.5 rounded-2xl bg-[#F2C14E] border-2 border-[#16201B]/20 text-[#16201B] flex items-start gap-2.5 shadow-tactile-sm"
             >
-              <AlertCircle className="w-4 h-4 text-[#D98327] shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-[#16201B] shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-extrabold leading-snug">{scanWarning}</p>
               </div>
@@ -407,7 +407,7 @@ export const ScannerModal: React.FC = () => {
           )}
 
           {cameraError && (
-            <p className="text-[11px] text-[#ffbd82] mt-2 flex items-center gap-1 text-center bg-black/40 p-2 rounded-xl">
+            <p className="text-[11px] text-[#F2C14E] mt-2 flex items-center gap-1 text-center bg-black/40 p-2 rounded-xl">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               {cameraError}
             </p>
@@ -415,17 +415,17 @@ export const ScannerModal: React.FC = () => {
 
           {/* Mode-specific Verification / Return Section */}
           {scannerMode === 'borrow' ? (
-            <div className="w-full mt-6 bg-[#FAF9F5] text-[#14261C] p-4 rounded-[20px] shadow-tactile-md">
+            <div className="w-full mt-4 sm:mt-6 bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] text-[#16201B] dark:text-[#F6F1E7] p-4 rounded-[20px] shadow-tactile-md">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#186049]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1F5C3F] dark:text-[#A9C7B3]">
                   {activeBags.length === 0 ? 'Activate Physical Bag QR' : 'Verify Cashier QR Code'}
                 </span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#def3e3] text-[#186049] flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-[#D98327]" /> +50 Pts / Scan
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#C3D8C9]/65 dark:bg-[#174A32] text-[#1F5C3F] dark:text-[#8DBF4C] flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-[#8F6500] dark:text-[#F2C14E]" /> +50 Pts / Scan
                 </span>
               </div>
 
-              <p className="text-[11px] text-[#2D3E35] mb-3 leading-relaxed">
+              <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9] mb-3 leading-relaxed">
                 {activeBags.length === 0 ? (
                   <>
                     Scan a bag QR (<strong>#GB-0001</strong> to <strong>#GB-0200</strong>) first to activate your bag. Cashier Repeat QR (<strong>{CASHIER_REPEAT_QR_ID}</strong>) and 3rd-party photo rewards unlock after bag activation.
@@ -452,12 +452,12 @@ export const ScannerModal: React.FC = () => {
                       if (scanWarning) setScanWarning(null);
                     }}
                     disabled={isVerifying}
-                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-3.5 pr-24 text-xs text-[#14261C] placeholder:text-[#707974] outline-none transition-all"
+                    className="w-full h-[48px] rounded-[12px] bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-3.5 pr-24 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none transition-all"
                   />
                   <button
                     type="submit"
                     disabled={isVerifying || !manualCode.trim()}
-                    className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 rounded-lg bg-[#186049] text-white text-xs font-bold hover:bg-[#004734] disabled:opacity-50 transition-colors flex items-center gap-1"
+                    className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 rounded-lg bg-[#1F5C3F] text-[#F6F1E7] text-xs font-bold hover:bg-[#174A32] dark:bg-[#2E7050] dark:hover:bg-[#1F5C3F] disabled:opacity-50 transition-colors flex items-center gap-1"
                   >
                     {isVerifying ? (
                       <>
@@ -476,13 +476,13 @@ export const ScannerModal: React.FC = () => {
             </div>
           ) : (
             /* Return Bag Flow */
-            <div className="w-full mt-6 bg-[#FAF9F5] text-[#14261C] p-4 rounded-[20px] shadow-tactile-md">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#186049] mb-2">
+            <div className="w-full mt-4 sm:mt-6 bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] text-[#16201B] dark:text-[#F6F1E7] p-4 rounded-[20px] shadow-tactile-md">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#1F5C3F] dark:text-[#A9C7B3] mb-2">
                 Select Linked Bag to Return
               </span>
 
               {activeBags.length === 0 ? (
-                <p className="text-xs text-[#2D3E35] py-2 text-center">
+                <p className="text-xs text-[#2E4036] dark:text-[#C3D8C9] py-2 text-center">
                   You currently have no active bags linked to your account.
                 </p>
               ) : (
@@ -492,8 +492,8 @@ export const ScannerModal: React.FC = () => {
                       key={bag.id}
                       className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-all ${
                         selectedReturnBagId === bag.id
-                          ? 'bg-[#def3e3] border-[#186049]'
-                          : 'bg-white border-[#E2DEC2]'
+                          ? 'bg-[#C3D8C9]/55 dark:bg-[#174A32] border-[#1F5C3F] dark:border-[#A9C7B3]'
+                          : 'bg-white dark:bg-[#22342B] border-[#DDD4C1] dark:border-[#2E4238]'
                       }`}
                     >
                       <div className="flex items-center gap-2">
@@ -502,18 +502,18 @@ export const ScannerModal: React.FC = () => {
                           name="returnBag"
                           checked={selectedReturnBagId === bag.id}
                           onChange={() => setSelectedReturnBagId(bag.id)}
-                          className="accent-[#186049]"
+                          className="accent-[#1F5C3F]"
                         />
                         <div>
-                          <span className="block text-xs font-bold text-[#14261C]">
+                          <span className="block text-xs font-bold text-[#16201B] dark:text-[#F6F1E7]">
                             {bag.bagNumber} — {bag.type}
                           </span>
-                          <span className="text-[10px] text-[#2D3E35]">
+                          <span className="text-[10px] text-[#2E4036] dark:text-[#C3D8C9]">
                             Linked from {bag.borrowedStationName}
                           </span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#186049] text-white">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1F5C3F] text-[#F6F1E7]">
                         Linked
                       </span>
                     </label>
@@ -522,13 +522,13 @@ export const ScannerModal: React.FC = () => {
               )}
 
               <div className="mb-4">
-                <label className="block text-[11px] font-bold text-[#2D3E35] mb-1">
+                <label className="block text-[11px] font-bold text-[#2E4036] dark:text-[#C3D8C9] mb-1">
                   Return Drop-off Kiosk:
                 </label>
                 <select
                   value={selectedReturnStationId}
                   onChange={(e) => setSelectedReturnStationId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-white border border-[#E2DEC2] text-xs text-[#14261C] font-semibold outline-none focus:border-[#186049]"
+                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] font-semibold outline-none focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3]"
                 >
                   {stations.map((st) => (
                     <option key={st.id} value={st.id}>
@@ -541,7 +541,7 @@ export const ScannerModal: React.FC = () => {
               <button
                 onClick={handleConfirmReturn}
                 disabled={activeBags.length === 0 || isVerifying}
-                className="w-full py-3.5 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white font-bold text-xs shadow-tactile-sm transition-all flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-full bg-[#1F5C3F] hover:bg-[#174A32] dark:bg-[#2E7050] dark:hover:bg-[#1F5C3F] disabled:opacity-50 text-[#F6F1E7] font-bold text-xs shadow-tactile-sm transition-all flex items-center justify-center gap-2"
               >
                 <RotateCcw className="w-4 h-4" />
                 {isVerifying ? 'Returning...' : 'Confirm Return to Kiosk'}

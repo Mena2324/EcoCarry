@@ -1,7 +1,9 @@
+export type BagType = 'EcoCarry Collector’s Edition' | 'EcoCarry Pro';
+
 export interface ActiveBag {
   id: string;
   bagNumber: string;
-  type: 'Heavy Canvas Tote' | 'Thermal Meal Pouch' | 'Compact Daily Sling';
+  type: BagType;
   borrowedAt: string;
   borrowedStationId: string;
   borrowedStationName: string;
@@ -87,7 +89,7 @@ export interface CampusMetrics {
 export interface GlobalBag {
   id: string;
   bagNumber: string;
-  type: 'Heavy Canvas Tote' | 'Thermal Meal Pouch' | 'Compact Daily Sling';
+  type: BagType;
   status: 'available' | 'borrowed' | 'maintenance' | 'missing';
   currentBorrowerId: string | null;
   currentBorrowerName: string | null;

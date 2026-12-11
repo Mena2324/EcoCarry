@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useGreenBag } from '../context/GreenBagContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   Leaf,
   Lock,
@@ -15,6 +16,8 @@ import {
   KeyRound,
   AlertCircle,
   RefreshCw,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -28,6 +31,7 @@ export const LoginView: React.FC = () => {
     completePasswordReset,
     setIsPrivacyNoticeOpen,
   } = useGreenBag();
+  const { isDark, toggleTheme } = useTheme();
 
   // Mode: Sign In vs Create Account
   const [authMode, setAuthMode] = useState<'signin' | 'register'>('signin');
@@ -213,20 +217,43 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[85vh] flex flex-col justify-between py-3 sm:py-6 px-1">
+    <div className="min-h-[85dvh] flex flex-col justify-between py-3 sm:py-6 px-1">
       <div className="space-y-5">
-        {/* Brand Header */}
+        {/* Top-right Theme Toggle */}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#C3D8C9]/55 dark:bg-[#174A32] border border-[#A9C7B3]/60 dark:border-[#2E4238] text-[#16201B] dark:text-[#F6F1E7] text-xs font-bold hover:border-[#1F5C3F] dark:hover:border-[#A9C7B3] transition-colors shadow-tactile-sm"
+          >
+            {isDark ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-[#F2C14E]" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-[#1F5C3F]" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Brand Header (Rainforest #1F5C3F + Light sage #C3D8C9 — NEVER Pandan inside logo) */}
         <div className="text-center pt-1">
-          <div className="w-16 h-16 rounded-[22px] bg-[#186049] text-white flex items-center justify-center mx-auto mb-3 shadow-tactile-md ring-4 ring-[#def3e3]">
-            <Leaf className="w-8 h-8 text-[#93d8bb]" />
+          <div className="w-16 h-16 rounded-[22px] bg-[#1F5C3F] text-[#F6F1E7] flex items-center justify-center mx-auto mb-3 shadow-tactile-md ring-4 ring-[#C3D8C9]/65 dark:ring-[#174A32]">
+            <Leaf className="w-8 h-8 text-[#C3D8C9]" />
           </div>
           <div className="flex items-center justify-center gap-1.5 mb-1">
-            <h1 className="text-2xl font-extrabold text-[#14261C] tracking-tight">EcoCarry</h1>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#4A943E]/15 text-[#226d1b] uppercase tracking-wider">
+            <h1 className="text-2xl font-extrabold text-[#16201B] dark:text-[#F6F1E7] tracking-tight">EcoCarry</h1>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C3D8C9]/65 dark:bg-[#2E7050]/45 text-[#1F5C3F] dark:text-[#A9C7B3] uppercase tracking-wider">
               Firebase Auth
             </span>
           </div>
-          <p className="text-xs text-[#2D3E35] font-medium max-w-xs mx-auto">
+          <p className="text-xs text-[#2E4036] dark:text-[#C3D8C9] font-medium max-w-xs mx-auto">
             Asia Pacific University • Verified Campus Reusable Bag Network
           </p>
         </div>
@@ -236,7 +263,7 @@ export const LoginView: React.FC = () => {
 
         {/* Auth Mode Switcher (Sign In vs Create Account) */}
         <div className="flex items-center justify-center">
-          <div className="bg-[#def3e3] border border-[#E2DEC2] p-1 rounded-full flex items-center gap-1 shadow-sm w-full max-w-xs">
+          <div className="bg-[#EFE7D6] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] p-1 rounded-full flex items-center gap-1 shadow-sm w-full max-w-xs">
             <button
               type="button"
               onClick={() => {
@@ -246,8 +273,8 @@ export const LoginView: React.FC = () => {
               }}
               className={`flex-1 py-1.5 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                 authMode === 'signin' && !isForgotPasswordOpen
-                  ? 'bg-[#186049] text-white shadow-sm'
-                  : 'text-[#2D3E35] hover:text-[#186049]'
+                  ? 'bg-[#1F5C3F] text-[#F6F1E7] shadow-sm'
+                  : 'text-[#2E4036] dark:text-[#C3D8C9] hover:text-[#1F5C3F] dark:hover:text-[#A9C7B3]'
               }`}
             >
               <LogIn className="w-3.5 h-3.5" />
@@ -262,8 +289,8 @@ export const LoginView: React.FC = () => {
               }}
               className={`flex-1 py-1.5 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                 authMode === 'register' && !isForgotPasswordOpen
-                  ? 'bg-[#186049] text-white shadow-sm'
-                  : 'text-[#2D3E35] hover:text-[#186049]'
+                  ? 'bg-[#1F5C3F] text-[#F6F1E7] shadow-sm'
+                  : 'text-[#2E4036] dark:text-[#C3D8C9] hover:text-[#1F5C3F] dark:hover:text-[#A9C7B3]'
               }`}
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -274,7 +301,7 @@ export const LoginView: React.FC = () => {
 
         {/* Error Alert Box */}
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-[#ffdad6] border border-[#ba1a1a]/30 text-xs text-[#ba1a1a] flex items-start gap-2 shadow-sm">
+          <div className="p-3.5 rounded-xl bg-[#ffdad6] dark:bg-[#3A1617] border border-[#ba1a1a]/30 dark:border-[#FFB4AB]/30 text-xs text-[#ba1a1a] dark:text-[#FFB4AB] flex items-start gap-2 shadow-sm">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-snug font-medium">{errorMessage}</span>
           </div>
@@ -282,11 +309,11 @@ export const LoginView: React.FC = () => {
 
         {/* Forgot Password & Recovery Flow */}
         {isForgotPasswordOpen ? (
-          <div className="p-5 rounded-[22px] bg-[#FAF9F5] border border-[#E2DEC2] shadow-tactile-sm">
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#E2DEC2]">
+          <div className="p-5 rounded-[22px] bg-[#EFE7D6]/60 dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] shadow-tactile-sm">
+            <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#DDD4C1] dark:border-[#2E4238]">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#186049]" />
-                <h3 className="text-sm font-extrabold text-[#14261C]">
+                <KeyRound className="w-4 h-4 text-[#1F5C3F] dark:text-[#A9C7B3]" />
+                <h3 className="text-sm font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                   {resetOobCode ? 'Set a New Password' : 'Recover Password'}
                 </h3>
               </div>
@@ -299,7 +326,7 @@ export const LoginView: React.FC = () => {
                   setResetOobCode(null);
                   setErrorMessage(null);
                 }}
-                className="text-xs font-semibold text-[#707974] hover:text-[#14261C]"
+                className="text-xs font-semibold text-[#55665D] dark:text-[#A9C7B3] hover:text-[#16201B] dark:hover:text-[#F6F1E7]"
               >
                 Back to Sign in
               </button>
@@ -307,11 +334,11 @@ export const LoginView: React.FC = () => {
 
             {passwordResetCompleted ? (
               <div className="py-4 text-center space-y-2.5">
-                <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mx-auto">
+                <div className="w-10 h-10 rounded-full bg-[#C3D8C9] dark:bg-[#174A32] text-[#1F5C3F] dark:text-[#A9C7B3] flex items-center justify-center mx-auto">
                   <Check className="w-5 h-5 stroke-[2.5]" />
                 </div>
-                <p className="text-xs font-extrabold text-[#14261C]">Password Updated!</p>
-                <p className="text-[11px] text-[#2D3E35]">
+                <p className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">Password Updated!</p>
+                <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9]">
                   Your password for <strong>{resetOobEmail || email}</strong> has been changed. You can sign in now.
                 </p>
                 <button
@@ -321,18 +348,18 @@ export const LoginView: React.FC = () => {
                     setPasswordResetCompleted(false);
                     setPassword('');
                   }}
-                  className="mt-2 px-5 py-2.5 rounded-full bg-[#186049] text-white text-xs font-bold"
+                  className="mt-2 px-5 py-2.5 rounded-full bg-[#1F5C3F] text-[#F6F1E7] text-xs font-bold"
                 >
                   Sign In Now
                 </button>
               </div>
             ) : resetOobCode ? (
               <form onSubmit={handleCompleteNewPassword} className="space-y-3">
-                <p className="text-[11px] text-[#2D3E35]">
+                <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9]">
                   Choose a new password for <strong>{resetOobEmail}</strong>.
                 </p>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#55665D] dark:text-[#A9C7B3]" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="New password (min 6 characters)"
@@ -340,18 +367,18 @@ export const LoginView: React.FC = () => {
                     onChange={(e) => setNewPassword(e.target.value)}
                     minLength={6}
                     required
-                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-10 text-xs text-[#14261C] outline-none"
+                    className="w-full h-[48px] rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-10 pr-10 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#707974] hover:text-[#14261C]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#55665D] dark:text-[#A9C7B3] hover:text-[#16201B] dark:hover:text-[#F6F1E7]"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#55665D] dark:text-[#A9C7B3]" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Confirm new password"
@@ -359,28 +386,28 @@ export const LoginView: React.FC = () => {
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
                     minLength={6}
                     required
-                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-3 text-xs text-[#14261C] outline-none"
+                    className="w-full h-[48px] rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-10 pr-3 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full min-h-[44px] py-3 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white font-bold text-xs shadow-tactile-sm transition-all"
+                  className="w-full min-h-[44px] py-3 rounded-full bg-[#1F5C3F] hover:bg-[#174A32] disabled:opacity-50 text-[#F6F1E7] font-bold text-xs shadow-tactile-sm transition-all"
                 >
                   {isLoading ? 'Updating Password...' : 'Save New Password'}
                 </button>
               </form>
             ) : resetSubmitted ? (
               <div className="py-3 text-center space-y-3">
-                <div className="w-10 h-10 rounded-full bg-[#def3e3] text-[#186049] flex items-center justify-center mx-auto">
+                <div className="w-10 h-10 rounded-full bg-[#C3D8C9] dark:bg-[#174A32] text-[#1F5C3F] dark:text-[#A9C7B3] flex items-center justify-center mx-auto">
                   <Check className="w-5 h-5 stroke-[2.5]" />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-[#14261C]">Reset Link Sent!</p>
-                  <p className="text-[11px] text-[#2D3E35] mt-1 leading-relaxed">
+                  <p className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">Reset Link Sent!</p>
+                  <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9] mt-1 leading-relaxed">
                     We sent a password reset link to <strong>{resetEmail}</strong>. Open the link in your email to set a new password, then come back here to sign in.
                   </p>
-                  <p className="text-[10px] text-[#707974] mt-1.5">
+                  <p className="text-[10px] text-[#55665D] dark:text-[#A9C7B3] mt-1.5">
                     Tip: Check your Spam/Junk folder if it doesn&apos;t appear within 1 minute.
                   </p>
                 </div>
@@ -389,7 +416,7 @@ export const LoginView: React.FC = () => {
                     type="button"
                     disabled={isLoading}
                     onClick={handlePasswordResetSubmit}
-                    className="flex-1 min-h-[42px] py-2 px-3 rounded-full bg-white border border-[#E2DEC2] hover:bg-[#def3e3]/50 text-[#14261C] text-xs font-bold flex items-center justify-center gap-1"
+                    className="flex-1 min-h-[42px] py-2 px-3 rounded-full bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] hover:bg-[#C3D8C9]/50 dark:hover:bg-[#174A32] text-[#16201B] dark:text-[#F6F1E7] text-xs font-bold flex items-center justify-center gap-1"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Resend Link</span>
@@ -402,7 +429,7 @@ export const LoginView: React.FC = () => {
                       setEmail(resetEmail);
                       setErrorMessage(null);
                     }}
-                    className="flex-1 min-h-[42px] py-2 px-3 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold"
+                    className="flex-1 min-h-[42px] py-2 px-3 rounded-full bg-[#1F5C3F] hover:bg-[#174A32] text-[#F6F1E7] text-xs font-bold"
                   >
                     Back to Sign In
                   </button>
@@ -410,43 +437,43 @@ export const LoginView: React.FC = () => {
               </div>
             ) : (
               <form onSubmit={handlePasswordResetSubmit} className="space-y-3">
-                <p className="text-[11px] text-[#2D3E35] leading-relaxed">
+                <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9] leading-relaxed">
                   Enter your registered email address below and we&apos;ll send you a secure link to reset your password and recover your account.
                 </p>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#55665D] dark:text-[#A9C7B3]" />
                   <input
                     type="email"
                     placeholder="student.name@mail.apu.edu.my"
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
-                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-3 text-xs text-[#14261C] outline-none"
+                    className="w-full h-[48px] rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-10 pr-3 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none"
                     required
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full min-h-[44px] py-3 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white font-bold text-xs shadow-tactile-sm transition-all"
+                  className="w-full min-h-[44px] py-3 rounded-full bg-[#1F5C3F] hover:bg-[#174A32] disabled:opacity-50 text-[#F6F1E7] font-bold text-xs shadow-tactile-sm transition-all"
                 >
                   {isLoading ? 'Sending Reset Link...' : 'Send Password Reset Link'}
                 </button>
-                <p className="text-[10px] text-[#707974] text-center leading-snug">
+                <p className="text-[10px] text-[#55665D] dark:text-[#A9C7B3] text-center leading-snug">
                   Signed up with Google before? You can also tap Back and choose{' '}
-                  <strong className="text-[#14261C]">Continue with Google</strong> without needing a password.
+                  <strong className="text-[#16201B] dark:text-[#F6F1E7]">Continue with Google</strong> without needing a password.
                 </p>
               </form>
             )}
           </div>
         ) : (
           /* Main Auth Form */
-          <div className="p-5 rounded-[22px] bg-[#FAF9F5] border border-[#E2DEC2] shadow-tactile-sm">
+          <div className="p-5 rounded-[22px] bg-white/80 dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] shadow-tactile-sm">
             {/* Google Firebase Login Button */}
             <button
               type="button"
               onClick={handleGoogleLogin}
               disabled={isLoading}
-              className="w-full py-3.5 rounded-full bg-white border border-[#E2DEC2] hover:bg-[#def3e3]/50 disabled:opacity-50 text-[#14261C] font-bold text-xs flex items-center justify-center gap-2.5 shadow-sm transition-all mb-4"
+              className="w-full py-3.5 rounded-full bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] hover:bg-[#C3D8C9]/45 dark:hover:bg-[#174A32] disabled:opacity-50 text-[#16201B] dark:text-[#F6F1E7] font-bold text-xs flex items-center justify-center gap-2.5 shadow-sm transition-all mb-4"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -470,28 +497,28 @@ export const LoginView: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-3 my-4">
-              <div className="flex-1 h-px bg-[#E2DEC2]" />
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#707974]">
+              <div className="flex-1 h-px bg-[#DDD4C1] dark:bg-[#2E4238]" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#55665D] dark:text-[#A9C7B3]">
                 or email & password
               </span>
-              <div className="flex-1 h-px bg-[#E2DEC2]" />
+              <div className="flex-1 h-px bg-[#DDD4C1] dark:bg-[#2E4238]" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {/* Full Name (Only on Registration) */}
               {authMode === 'register' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-[#14261C] mb-1">
+                  <label className="block text-[11px] font-bold text-[#16201B] dark:text-[#F6F1E7] mb-1">
                     Student Full Name
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#55665D] dark:text-[#A9C7B3]" />
                     <input
                       type="text"
                       placeholder="e.g. Mena Zaki"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-3 text-xs text-[#14261C] outline-none"
+                      className="w-full h-[48px] rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-10 pr-3 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none"
                       required
                     />
                   </div>
@@ -500,17 +527,17 @@ export const LoginView: React.FC = () => {
 
               {/* Email field */}
               <div>
-                <label className="block text-[11px] font-bold text-[#14261C] mb-1">
+                <label className="block text-[11px] font-bold text-[#16201B] dark:text-[#F6F1E7] mb-1">
                   University Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#55665D] dark:text-[#A9C7B3]" />
                   <input
                     type="email"
                     placeholder="student.name@mail.apu.edu.my"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-3 text-xs text-[#14261C] outline-none"
+                    className="w-full h-[48px] rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-10 pr-3 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none"
                     required
                   />
                 </div>
@@ -519,13 +546,13 @@ export const LoginView: React.FC = () => {
               {/* Faculty Selector (Only on Registration) */}
               {authMode === 'register' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-[#14261C] mb-1">
+                  <label className="block text-[11px] font-bold text-[#16201B] dark:text-[#F6F1E7] mb-1">
                     Faculty / Department
                   </label>
                   <select
                     value={selectedFaculty}
                     onChange={(e) => setSelectedFaculty(e.target.value)}
-                    className="w-full h-[48px] px-3 rounded-[12px] bg-white border border-[#E2DEC2] text-xs text-[#14261C] font-semibold outline-none focus:border-[#186049]"
+                    className="w-full h-[48px] px-3 rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] font-semibold outline-none focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3]"
                   >
                     {faculties.map((f) => (
                       <option key={f} value={f}>
@@ -539,31 +566,31 @@ export const LoginView: React.FC = () => {
               {/* Password field */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] font-bold text-[#14261C]">Password</label>
+                  <label className="text-[11px] font-bold text-[#16201B] dark:text-[#F6F1E7]">Password</label>
                   {authMode === 'signin' && (
                     <button
                       type="button"
                       onClick={openForgotPassword}
-                      className="text-[11px] font-bold text-[#186049] hover:underline py-1"
+                      className="text-[11px] font-bold text-[#1F5C3F] dark:text-[#A9C7B3] hover:underline py-1"
                     >
                       Forgot Password?
                     </button>
                   )}
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#55665D] dark:text-[#A9C7B3]" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-10 text-xs text-[#14261C] outline-none"
+                    className="w-full h-[48px] rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-10 pr-10 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#707974] hover:text-[#14261C]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#55665D] dark:text-[#A9C7B3] hover:text-[#16201B] dark:hover:text-[#F6F1E7]"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -573,17 +600,17 @@ export const LoginView: React.FC = () => {
               {/* Confirm Password (Only on Registration) */}
               {authMode === 'register' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-[#14261C] mb-1">
+                  <label className="block text-[11px] font-bold text-[#16201B] dark:text-[#F6F1E7] mb-1">
                     Confirm Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#707974]" />
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#55665D] dark:text-[#A9C7B3]" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       placeholder="••••••••••••"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full h-[48px] rounded-[12px] bg-white border border-[#E2DEC2] focus:border-[2px] focus:border-[#186049] pl-10 pr-3 text-xs text-[#14261C] outline-none"
+                      className="w-full h-[48px] rounded-[12px] bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] focus:border-[2px] focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3] pl-10 pr-3 text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]/70 outline-none"
                       required
                     />
                   </div>
@@ -592,19 +619,21 @@ export const LoginView: React.FC = () => {
 
               {/* Eco Pledge Checkbox on Registration */}
               {authMode === 'register' && (
-                <div className="bg-[#ECE8AF]/60 p-3 rounded-xl border border-[#E2DEC2] flex items-start gap-2.5">
+                <div className="bg-[#EFE7D6] dark:bg-[#233028] p-3 rounded-xl border border-[#DDD4C1] dark:border-[#2E4238] flex items-start gap-2.5">
                   <button
                     type="button"
                     onClick={() => setEcoPledgeAccepted(!ecoPledgeAccepted)}
                     className={`w-[20px] h-[20px] rounded-[5px] shrink-0 flex items-center justify-center transition-all ${
-                      ecoPledgeAccepted ? 'bg-[#186049] text-white' : 'bg-white border border-[#E2DEC2]'
+                      ecoPledgeAccepted
+                        ? 'bg-[#1F5C3F] text-[#F6F1E7]'
+                        : 'bg-[#F6F1E7] dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238]'
                     }`}
                   >
                     {ecoPledgeAccepted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   </button>
                   <label
                     onClick={() => setEcoPledgeAccepted(!ecoPledgeAccepted)}
-                    className="text-[11px] text-[#14261C] font-semibold cursor-pointer select-none leading-tight"
+                    className="text-[11px] text-[#16201B] dark:text-[#F6F1E7] font-semibold cursor-pointer select-none leading-tight"
                   >
                     I pledge to borrow reusable EcoCarry bags conscientiously and deposit clean bags to campus kiosks.
                   </label>
@@ -615,7 +644,7 @@ export const LoginView: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-4 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white font-bold text-xs shadow-tactile-sm transition-all flex items-center justify-center gap-2 mt-2"
+                className="w-full py-4 rounded-full bg-[#1F5C3F] hover:bg-[#174A32] dark:bg-[#2E7050] dark:hover:bg-[#1F5C3F] disabled:opacity-50 text-[#F6F1E7] font-bold text-xs shadow-tactile-sm transition-all flex items-center justify-center gap-2 mt-2"
               >
                 {isLoading ? (
                   <span>Authenticating with Firebase...</span>
@@ -631,13 +660,13 @@ export const LoginView: React.FC = () => {
         )}
 
         {/* Sustainability Assurance Note */}
-        <div className="rounded-[20px] bg-[#ECE8AF] border border-[#E2DEC2] p-4 text-xs text-[#14261C] shadow-tactile-sm flex items-start gap-3">
-          <div className="w-8 h-8 rounded-full bg-[#186049] text-white flex items-center justify-center shrink-0 mt-0.5">
-            <ShieldCheck className="w-4 h-4 text-[#93d8bb]" />
+        <div className="rounded-[20px] bg-[#EFE7D6] dark:bg-[#233028] border border-[#DDD4C1] dark:border-[#2E4238] p-4 text-xs text-[#16201B] dark:text-[#F6F1E7] shadow-tactile-sm flex items-start gap-3">
+          <div className="w-8 h-8 rounded-full bg-[#1F5C3F] text-[#F6F1E7] flex items-center justify-center shrink-0 mt-0.5">
+            <ShieldCheck className="w-4 h-4 text-[#C3D8C9]" />
           </div>
           <div>
-            <h4 className="font-extrabold text-[#186049]">Authenticated Security</h4>
-            <p className="text-[11px] text-[#2D3E35] mt-0.5 leading-relaxed">
+            <h4 className="font-extrabold text-[#1F5C3F] dark:text-[#A9C7B3]">Authenticated Security</h4>
+            <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9] mt-0.5 leading-relaxed">
               Every borrow, return, and reward transaction is verified through Firebase Security Rules and
               atomic Firestore transactions.
             </p>
@@ -646,11 +675,11 @@ export const LoginView: React.FC = () => {
       </div>
 
       {/* Footer Info & Privacy Link */}
-      <div className="pt-6 pb-2 text-center text-[11px] text-[#707974] flex items-center justify-center gap-3">
+      <div className="pt-6 pb-2 text-center text-[11px] text-[#55665D] dark:text-[#A9C7B3] flex items-center justify-center gap-3">
         <button
           type="button"
           onClick={() => setIsPrivacyNoticeOpen(true)}
-          className="hover:text-[#186049] underline"
+          className="hover:text-[#1F5C3F] dark:hover:text-[#F6F1E7] underline"
         >
           Campus Privacy Notice
         </button>

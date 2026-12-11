@@ -201,42 +201,42 @@ export const BagUsageProofModal: React.FC = () => {
     switch (proof.status) {
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#707974]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#55665D] dark:text-[#A9C7B3]">
             <Clock className="w-3.5 h-3.5" />
             Pending Admin Review
           </span>
         );
       case 'points_awarded':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#186049]">
-            <Coins className="w-3.5 h-3.5 text-[#D98327]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#1F5C3F] dark:text-[#8DBF4C]">
+            <Coins className="w-3.5 h-3.5 text-[#8DBF4C]" />
             +{proof.awardedPoints} Eco Pts Sent
           </span>
         );
       case 'bank_requested':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#D98327]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#8F6500] dark:text-[#F2C14E]">
             <Landmark className="w-3.5 h-3.5" />
             Bank Info Requested ({proof.cashAmountLabel || 'Cash Reward'})
           </span>
         );
       case 'bank_submitted':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#186049]">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#4A943E]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F5C3F] dark:text-[#A9C7B3]">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#2E7050] dark:text-[#8DBF4C]" />
             Bank Info Sent · Transfer Pending
           </span>
         );
       case 'cash_sent':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#226d1b]">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#4A943E]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#1F5C3F] dark:text-[#8DBF4C]">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#8DBF4C]" />
             Cash Sent ({proof.cashAmountLabel || 'Paid'})
           </span>
         );
       case 'declined':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#ba1a1a]">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#ba1a1a] dark:text-[#FFB4AB]">
             <AlertCircle className="w-3.5 h-3.5" />
             Not Verified
           </span>
@@ -250,20 +250,20 @@ export const BagUsageProofModal: React.FC = () => {
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-md max-h-[92vh] flex flex-col rounded-[26px] bg-[#FAF9F5] border border-[#E2DEC2] shadow-2xl overflow-hidden text-[#14261C]"
+        className="w-full max-w-md max-h-[88dvh] sm:max-h-[90dvh] pb-safe flex flex-col rounded-[26px] bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] shadow-2xl overflow-hidden text-[#16201B] dark:text-[#F6F1E7]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[#E2DEC2] bg-[#def3e3]/80 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-[#DDD4C1] dark:border-[#2E4238] bg-[#C3D8C9]/55 dark:bg-[#174A32] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#186049] text-white flex items-center justify-center">
-              <Camera className="w-4 h-4 text-[#93d8bb]" />
+            <div className="w-9 h-9 rounded-xl bg-[#1F5C3F] text-white flex items-center justify-center">
+              <Camera className="w-4 h-4 text-[#C3D8C9]" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-[#14261C]">
+              <h2 className="text-sm font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                 Outside Bag Photo Reward
               </h2>
-              <p className="text-[11px] text-[#2D3E35]">
+              <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9]">
                 Use your bag outside partner stores · Earn points or cash
               </p>
             </div>
@@ -271,7 +271,7 @@ export const BagUsageProofModal: React.FC = () => {
           <button
             type="button"
             onClick={handleClose}
-            className="min-h-[44px] min-w-[44px] rounded-full text-[#2D3E35] hover:bg-white/80 flex items-center justify-center"
+            className="min-h-[44px] min-w-[44px] rounded-full text-[#2E4036] dark:text-[#C3D8C9] hover:bg-white/80 dark:hover:bg-[#22342B] flex items-center justify-center"
             aria-label="Close outside bag photo modal"
           >
             <X className="w-5 h-5" />
@@ -279,14 +279,14 @@ export const BagUsageProofModal: React.FC = () => {
         </div>
 
         {/* Switcher Tabs */}
-        <div className="px-4 pt-3 pb-2 border-b border-[#E2DEC2] flex gap-2 bg-[#FAF9F5]">
+        <div className="px-4 pt-3 pb-2 border-b border-[#DDD4C1] dark:border-[#2E4238] flex gap-2 bg-[#F6F1E7] dark:bg-[#1D2B24]">
           <button
             type="button"
             onClick={() => setModalTab('submit')}
             className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition-colors ${
               modalTab === 'submit'
-                ? 'bg-[#186049] text-white'
-                : 'bg-white border border-[#E2DEC2] text-[#2D3E35] hover:bg-[#def3e3]'
+                ? 'bg-[#1F5C3F] dark:bg-[#2E7050] text-white'
+                : 'bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-[#2E4036] dark:text-[#C3D8C9] hover:bg-[#C3D8C9]/45 dark:hover:bg-[#174A32]'
             }`}
           >
             Send New Photo
@@ -296,13 +296,13 @@ export const BagUsageProofModal: React.FC = () => {
             onClick={() => setModalTab('history')}
             className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
               modalTab === 'history'
-                ? 'bg-[#186049] text-white'
-                : 'bg-white border border-[#E2DEC2] text-[#2D3E35] hover:bg-[#def3e3]'
+                ? 'bg-[#1F5C3F] dark:bg-[#2E7050] text-white'
+                : 'bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-[#2E4036] dark:text-[#C3D8C9] hover:bg-[#C3D8C9]/45 dark:hover:bg-[#174A32]'
             }`}
           >
             <span>My Submissions ({myBagProofs.length})</span>
             {bankRequestedCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-[#D98327] text-white text-[10px] font-extrabold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-[#F2C14E] text-[#16201B] text-[10px] font-extrabold flex items-center justify-center">
                 {bankRequestedCount}
               </span>
             )}
@@ -314,14 +314,14 @@ export const BagUsageProofModal: React.FC = () => {
           {modalTab === 'submit' ? (
             <form onSubmit={handleSubmitProof} className="space-y-4">
               {activeBags.length === 0 && (
-                <div className="rounded-2xl bg-[#fff3e0] border border-[#D98327]/50 p-3.5 space-y-2.5">
+                <div className="rounded-2xl bg-[#F2C14E]/22 dark:bg-[#2F2815] border border-[#F2C14E]/70 p-3.5 space-y-2.5">
                   <div className="flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-[#D98327] shrink-0 mt-0.5" />
+                    <AlertCircle className="w-4 h-4 text-[#8F6500] dark:text-[#F2C14E] shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-xs font-extrabold text-[#14261C]">
+                      <p className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                         Activate an EcoCarry bag first
                       </p>
-                      <p className="text-[11px] text-[#2D3E35] mt-0.5 leading-snug">
+                      <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9] mt-0.5 leading-snug">
                         Scan a bag QR (#GB-0001 to #GB-0200) to activate your bag before sending 3rd-party / outside-partner photo rewards.
                       </p>
                     </div>
@@ -333,9 +333,9 @@ export const BagUsageProofModal: React.FC = () => {
                       setScannerMode('borrow');
                       setIsScannerOpen(true);
                     }}
-                    className="w-full min-h-[42px] py-2 px-3 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
+                    className="w-full min-h-[42px] py-2 px-3 rounded-full bg-[#1F5C3F] dark:bg-[#2E7050] hover:bg-[#174A32] text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
                   >
-                    <QrCode className="w-3.5 h-3.5 text-[#93d8bb]" />
+                    <QrCode className="w-3.5 h-3.5 text-[#C3D8C9]" />
                     <span>Activate Bag QR Now</span>
                   </button>
                 </div>
@@ -343,7 +343,7 @@ export const BagUsageProofModal: React.FC = () => {
 
               {/* Ask Customer: Eco Points or Money (RM) */}
               <div className="space-y-2">
-                <label className="block text-xs font-extrabold text-[#14261C]">
+                <label className="block text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                   Would you like Eco Points or Money (RM)? *
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -352,15 +352,15 @@ export const BagUsageProofModal: React.FC = () => {
                     onClick={() => setRewardPreference('points')}
                     className={`p-3 rounded-2xl border text-left transition-all ${
                       rewardPreference === 'points'
-                        ? 'bg-[#186049] text-white border-[#186049] shadow-tactile-sm'
-                        : 'bg-white border-[#E2DEC2] text-[#14261C] hover:bg-[#def3e3]/50'
+                        ? 'bg-[#1F5C3F] dark:bg-[#2E7050] text-white border-[#1F5C3F] dark:border-[#2E7050] shadow-tactile-sm'
+                        : 'bg-white dark:bg-[#22342B] border-[#DDD4C1] dark:border-[#2E4238] text-[#16201B] dark:text-[#F6F1E7] hover:bg-[#C3D8C9]/35 dark:hover:bg-[#174A32]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 font-extrabold text-xs">
-                      <Coins className={`w-4 h-4 ${rewardPreference === 'points' ? 'text-[#ECE8AF]' : 'text-[#D98327]'}`} />
+                      <Coins className={`w-4 h-4 ${rewardPreference === 'points' ? 'text-[#8DBF4C]' : 'text-[#8DBF4C]'}`} />
                       <span>Eco Points</span>
                     </div>
-                    <p className={`text-[10px] mt-1 leading-snug ${rewardPreference === 'points' ? 'text-[#def3e3]' : 'text-[#707974]'}`}>
+                    <p className={`text-[10px] mt-1 leading-snug ${rewardPreference === 'points' ? 'text-[#C3D8C9]' : 'text-[#55665D] dark:text-[#A9C7B3]'}`}>
                       Use at campus cashiers &amp; vouchers
                     </p>
                   </button>
@@ -370,25 +370,25 @@ export const BagUsageProofModal: React.FC = () => {
                     onClick={() => setRewardPreference('money')}
                     className={`p-3 rounded-2xl border text-left transition-all ${
                       rewardPreference === 'money'
-                        ? 'bg-[#D98327] text-white border-[#D98327] shadow-tactile-sm'
-                        : 'bg-white border-[#E2DEC2] text-[#14261C] hover:bg-[#ECE8AF]/50'
+                        ? 'bg-[#F2C14E] text-[#16201B] border-[#F2C14E] shadow-tactile-sm'
+                        : 'bg-white dark:bg-[#22342B] border-[#DDD4C1] dark:border-[#2E4238] text-[#16201B] dark:text-[#F6F1E7] hover:bg-[#EFE7D6] dark:hover:bg-[#233028]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 font-extrabold text-xs">
-                      <Landmark className={`w-4 h-4 ${rewardPreference === 'money' ? 'text-white' : 'text-[#D98327]'}`} />
+                      <Landmark className={`w-4 h-4 ${rewardPreference === 'money' ? 'text-[#16201B]' : 'text-[#8F6500] dark:text-[#F2C14E]'}`} />
                       <span>Money (RM)</span>
                     </div>
-                    <p className={`text-[10px] mt-1 leading-snug ${rewardPreference === 'money' ? 'text-white/90' : 'text-[#707974]'}`}>
+                    <p className={`text-[10px] mt-1 leading-snug ${rewardPreference === 'money' ? 'text-[#16201B]/85' : 'text-[#55665D] dark:text-[#A9C7B3]'}`}>
                       Sent via bank after photo review
                     </p>
                   </button>
                 </div>
 
-                <p className="text-[11px] text-[#2D3E35] leading-relaxed bg-[#ECE8AF]/55 border border-[#E2DEC2] rounded-xl px-3 py-2">
+                <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9] leading-relaxed bg-[#EFE7D6] dark:bg-[#233028] border border-[#DDD4C1] dark:border-[#2E4238] rounded-xl px-3 py-2">
                   Note: If you choose money, the amount depends on how much you bought and how many plastic bags you replaced in your photo —{' '}
-                  <strong className="text-[#14261C]">RM 1</strong> for small,{' '}
-                  <strong className="text-[#14261C]">RM 5</strong> for medium, or{' '}
-                  <strong className="text-[#14261C]">RM 15</strong> if you filled 2 full bags.
+                  <strong className="text-[#16201B] dark:text-[#F6F1E7]">RM 1</strong> for small,{' '}
+                  <strong className="text-[#16201B] dark:text-[#F6F1E7]">RM 5</strong> for medium, or{' '}
+                  <strong className="text-[#16201B] dark:text-[#F6F1E7]">RM 15</strong> if you filled 2 full bags.
                 </p>
               </div>
 
@@ -411,7 +411,7 @@ export const BagUsageProofModal: React.FC = () => {
 
               {/* Photo Picker / Preview */}
               {photoDataUrl ? (
-                <div className="relative rounded-2xl overflow-hidden border border-[#E2DEC2] bg-black/5">
+                <div className="relative rounded-2xl overflow-hidden border border-[#DDD4C1] dark:border-[#2E4238] bg-black/5">
                   <img
                     src={photoDataUrl}
                     alt="Bag usage preview"
@@ -432,36 +432,36 @@ export const BagUsageProofModal: React.FC = () => {
                     type="button"
                     disabled={isCompressing}
                     onClick={() => cameraInputRef.current?.click()}
-                    className="min-h-[112px] p-4 rounded-2xl border-2 border-dashed border-[#186049]/40 bg-[#def3e3]/50 hover:bg-[#def3e3] flex flex-col items-center justify-center gap-2 text-center transition-colors"
+                    className="min-h-[112px] p-4 rounded-2xl border-2 border-dashed border-[#1F5C3F]/40 dark:border-[#A9C7B3]/40 bg-[#C3D8C9]/45 dark:bg-[#174A32] hover:bg-[#C3D8C9]/70 dark:hover:bg-[#1F5C3F] flex flex-col items-center justify-center gap-2 text-center transition-colors"
                   >
-                    <div className="w-10 h-10 rounded-full bg-[#186049] text-white flex items-center justify-center">
-                      <Camera className="w-5 h-5 text-[#93d8bb]" />
+                    <div className="w-10 h-10 rounded-full bg-[#1F5C3F] text-white flex items-center justify-center">
+                      <Camera className="w-5 h-5 text-[#C3D8C9]" />
                     </div>
-                    <span className="text-xs font-extrabold text-[#14261C]">
+                    <span className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                       {isCompressing ? 'Processing...' : 'Take Photo'}
                     </span>
-                    <span className="text-[10px] text-[#2D3E35]">Use phone camera</span>
+                    <span className="text-[10px] text-[#2E4036] dark:text-[#C3D8C9]">Use phone camera</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={isCompressing}
                     onClick={() => galleryInputRef.current?.click()}
-                    className="min-h-[112px] p-4 rounded-2xl border-2 border-dashed border-[#E2DEC2] bg-white hover:bg-[#ECE8AF]/40 flex flex-col items-center justify-center gap-2 text-center transition-colors"
+                    className="min-h-[112px] p-4 rounded-2xl border-2 border-dashed border-[#DDD4C1] dark:border-[#2E4238] bg-white dark:bg-[#22342B] hover:bg-[#EFE7D6] dark:hover:bg-[#233028] flex flex-col items-center justify-center gap-2 text-center transition-colors"
                   >
-                    <div className="w-10 h-10 rounded-full bg-[#ECE8AF] text-[#186049] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-full bg-[#EFE7D6] dark:bg-[#233028] text-[#1F5C3F] dark:text-[#A9C7B3] flex items-center justify-center">
                       <ImagePlus className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-extrabold text-[#14261C]">
+                    <span className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                       {isCompressing ? 'Processing...' : 'Upload Photo'}
                     </span>
-                    <span className="text-[10px] text-[#2D3E35]">From gallery/files</span>
+                    <span className="text-[10px] text-[#2E4036] dark:text-[#C3D8C9]">From gallery/files</span>
                   </button>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#14261C] mb-1">
+                <label className="block text-xs font-bold text-[#16201B] dark:text-[#F6F1E7] mb-1">
                   Where did you use your bag? *
                 </label>
                 <input
@@ -471,12 +471,12 @@ export const BagUsageProofModal: React.FC = () => {
                   value={placeName}
                   onChange={(e) => setPlaceName(e.target.value)}
                   placeholder="e.g. Jaya Grocer, 99 Speedmart, Night Market"
-                  className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#E2DEC2] text-xs focus:outline-none focus:border-[#186049]"
+                  className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3] focus:outline-none focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#14261C] mb-1">
+                <label className="block text-xs font-bold text-[#16201B] dark:text-[#F6F1E7] mb-1">
                   Short Note (optional)
                 </label>
                 <textarea
@@ -485,16 +485,16 @@ export const BagUsageProofModal: React.FC = () => {
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="e.g. Brought my EcoCarry tote for groceries and skipped 3 plastic bags!"
-                  className="w-full p-3 rounded-xl bg-white border border-[#E2DEC2] text-xs focus:outline-none focus:border-[#186049]"
+                  className="w-full p-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3] focus:outline-none focus:border-[#1F5C3F] dark:focus:border-[#A9C7B3]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting || isCompressing || !photoDataUrl || activeBags.length === 0}
-                className="w-full min-h-[48px] py-3 px-4 rounded-full bg-[#186049] hover:bg-[#004734] disabled:opacity-50 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-tactile-sm transition-colors"
+                className="w-full min-h-[48px] py-3 px-4 rounded-full bg-[#1F5C3F] dark:bg-[#2E7050] hover:bg-[#174A32] disabled:opacity-50 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-tactile-sm transition-colors"
               >
-                <Send className="w-4 h-4 text-[#93d8bb]" />
+                <Send className="w-4 h-4 text-[#C3D8C9]" />
                 <span>
                   {isSubmitting
                     ? 'Sending Photo...'
@@ -507,16 +507,16 @@ export const BagUsageProofModal: React.FC = () => {
           ) : (
             <div className="space-y-3">
               {myBagProofs.length === 0 ? (
-                <div className="py-8 px-4 text-center rounded-2xl bg-white border border-[#E2DEC2]">
-                  <Sparkles className="w-8 h-8 text-[#4A943E] mx-auto mb-2" />
-                  <p className="text-xs font-bold text-[#14261C]">No outside-bag photos sent yet</p>
-                  <p className="text-[11px] text-[#707974] mt-1">
+                <div className="py-8 px-4 text-center rounded-2xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238]">
+                  <Sparkles className="w-8 h-8 text-[#8DBF4C] mx-auto mb-2" />
+                  <p className="text-xs font-bold text-[#16201B] dark:text-[#F6F1E7]">No outside-bag photos sent yet</p>
+                  <p className="text-[11px] text-[#55665D] dark:text-[#A9C7B3] mt-1">
                     Send your first photo using your reusable bag outside partner stores!
                   </p>
                   <button
                     type="button"
                     onClick={() => setModalTab('submit')}
-                    className="mt-3 px-4 py-2 rounded-full bg-[#186049] text-white text-xs font-bold"
+                    className="mt-3 px-4 py-2 rounded-full bg-[#1F5C3F] dark:bg-[#2E7050] text-white text-xs font-bold"
                   >
                     Send a Photo
                   </button>
@@ -532,31 +532,31 @@ export const BagUsageProofModal: React.FC = () => {
                       key={proof.id}
                       className={`rounded-2xl border p-3.5 space-y-2.5 ${
                         proof.status === 'bank_requested'
-                          ? 'bg-[#ECE8AF]/50 border-[#D98327]'
-                          : 'bg-white border-[#E2DEC2]'
+                          ? 'bg-[#EFE7D6] dark:bg-[#233028] border-[#F2C14E]'
+                          : 'bg-white dark:bg-[#22342B] border-[#DDD4C1] dark:border-[#2E4238]'
                       }`}
                     >
                       <div className="flex gap-3">
                         <img
                           src={proof.photoDataUrl}
                           alt={proof.placeName}
-                          className="w-16 h-16 rounded-xl object-cover border border-[#E2DEC2] shrink-0"
+                          className="w-16 h-16 rounded-xl object-cover border border-[#DDD4C1] dark:border-[#2E4238] shrink-0"
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-extrabold text-[#14261C] truncate">
+                          <p className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7] truncate">
                             {proof.placeName}
                           </p>
-                          <p className="text-[11px] text-[#2D3E35] line-clamp-2 mt-0.5">
+                          <p className="text-[11px] text-[#2E4036] dark:text-[#C3D8C9] line-clamp-2 mt-0.5">
                             {proof.caption}
                           </p>
                           {proof.rewardPreference && (
-                            <p className="text-[10px] font-semibold text-[#186049] mt-1">
+                            <p className="text-[10px] font-semibold text-[#1F5C3F] dark:text-[#A9C7B3] mt-1">
                               Requested: {proof.rewardPreference === 'money' ? 'Money (RM)' : 'Eco Points'}
                             </p>
                           )}
                           <div className="mt-1.5 flex items-center justify-between gap-2 flex-wrap">
                             {renderStatusLabel(proof)}
-                            <span className="text-[10px] text-[#707974]">
+                            <span className="text-[10px] text-[#55665D] dark:text-[#A9C7B3]">
                               {new Date(proof.createdAt).toLocaleDateString()}
                             </span>
                           </div>
@@ -564,14 +564,14 @@ export const BagUsageProofModal: React.FC = () => {
                       </div>
 
                       {proof.adminMessage && (
-                        <div className="rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] px-3 py-2 text-[11px] text-[#14261C]">
-                          <strong className="text-[#186049]">Admin Note: </strong>
+                        <div className="rounded-xl bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] px-3 py-2 text-[11px] text-[#16201B] dark:text-[#F6F1E7]">
+                          <strong className="text-[#1F5C3F] dark:text-[#A9C7B3]">Admin Note: </strong>
                           {proof.adminMessage}
                         </div>
                       )}
 
                       {proof.status === 'bank_submitted' && proof.bankName && !showBankForm && (
-                        <div className="rounded-xl bg-[#def3e3]/60 border border-[#4A943E]/30 px-3 py-2 text-[11px] text-[#14261C]">
+                        <div className="rounded-xl bg-[#C3D8C9]/55 dark:bg-[#174A32] border border-[#2E7050]/30 dark:border-[#A9C7B3]/25 px-3 py-2 text-[11px] text-[#16201B] dark:text-[#F6F1E7]">
                           <span className="font-bold">Submitted Bank: </span>
                           {proof.bankName} · {proof.accountHolderName} · {proof.accountNumber}
                         </div>
@@ -583,8 +583,8 @@ export const BagUsageProofModal: React.FC = () => {
                           onClick={() => openBankFormForProof(proof)}
                           className={`w-full min-h-[44px] py-2 px-3 rounded-full text-xs font-extrabold flex items-center justify-center gap-1.5 ${
                             proof.status === 'bank_requested'
-                              ? 'bg-[#D98327] hover:bg-[#b56a1d] text-white'
-                              : 'bg-white border border-[#E2DEC2] hover:bg-[#def3e3] text-[#186049]'
+                              ? 'bg-[#F2C14E] hover:bg-[#e5b33d] text-[#16201B]'
+                              : 'bg-white dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] hover:bg-[#C3D8C9]/55 dark:hover:bg-[#174A32] text-[#1F5C3F] dark:text-[#A9C7B3]'
                           }`}
                         >
                           <Landmark className="w-3.5 h-3.5" />
@@ -599,9 +599,9 @@ export const BagUsageProofModal: React.FC = () => {
                       {showBankForm && (
                         <form
                           onSubmit={(e) => handleBankSubmit(e, proof.id)}
-                          className="pt-2 border-t border-[#E2DEC2] space-y-2.5"
+                          className="pt-2 border-t border-[#DDD4C1] dark:border-[#2E4238] space-y-2.5"
                         >
-                          <p className="text-[11px] font-extrabold text-[#14261C]">
+                          <p className="text-[11px] font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                             Private Bank Details (Only visible to you & admin)
                           </p>
                           <input
@@ -611,7 +611,7 @@ export const BagUsageProofModal: React.FC = () => {
                             value={bankName}
                             onChange={(e) => setBankName(e.target.value)}
                             placeholder="Bank Name (e.g. Maybank, CIMB, Touch 'n Go)"
-                            className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs"
+                            className="w-full h-10 px-3 rounded-xl bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                           />
                           <input
                             type="text"
@@ -620,7 +620,7 @@ export const BagUsageProofModal: React.FC = () => {
                             value={accountHolderName}
                             onChange={(e) => setAccountHolderName(e.target.value)}
                             placeholder="Account Holder Full Name"
-                            className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs"
+                            className="w-full h-10 px-3 rounded-xl bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                           />
                           <input
                             type="text"
@@ -630,7 +630,7 @@ export const BagUsageProofModal: React.FC = () => {
                             value={accountNumber}
                             onChange={(e) => setAccountNumber(e.target.value)}
                             placeholder="Bank Account / DuitNow Number"
-                            className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs font-mono"
+                            className="w-full h-10 px-3 rounded-xl bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] text-xs font-mono text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                           />
                           <input
                             type="text"
@@ -638,20 +638,20 @@ export const BagUsageProofModal: React.FC = () => {
                             value={bankNote}
                             onChange={(e) => setBankNote(e.target.value)}
                             placeholder="Optional note (e.g. DuitNow phone or branch)"
-                            className="w-full h-10 px-3 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs"
+                            className="w-full h-10 px-3 rounded-xl bg-[#F6F1E7] dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                           />
                           <div className="flex gap-2">
                             <button
                               type="button"
                               onClick={() => setActiveBankProofId(null)}
-                              className="flex-1 min-h-[44px] rounded-full bg-white border border-[#E2DEC2] text-xs font-bold"
+                              className="flex-1 min-h-[44px] rounded-full bg-white dark:bg-[#1D2B24] border border-[#DDD4C1] dark:border-[#2E4238] text-xs font-bold text-[#2E4036] dark:text-[#C3D8C9]"
                             >
                               Cancel
                             </button>
                             <button
                               type="submit"
                               disabled={isSendingBank}
-                              className="flex-1 min-h-[44px] rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-extrabold"
+                              className="flex-1 min-h-[44px] rounded-full bg-[#1F5C3F] dark:bg-[#2E7050] hover:bg-[#174A32] text-white text-xs font-extrabold"
                             >
                               {isSendingBank ? 'Sending...' : 'Send Bank Info'}
                             </button>

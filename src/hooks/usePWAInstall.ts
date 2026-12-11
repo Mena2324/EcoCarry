@@ -9,7 +9,10 @@ export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isIPad, setIsIPad] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
+  const [isIOSNonSafari, setIsIOSNonSafari] = useState(false);
 
   useEffect(() => {
     const isStandalone =
@@ -17,9 +20,25 @@ export function usePWAInstall() {
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     setIsInstalled(isStandalone);
 
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    setIsIOS(/iphone|ipad|ipod/.test(userAgent));
-    setIsAndroid(/android/.test(userAgent));
+    const ua = window.navigator.userAgent || '';
+    const lowerUa = ua.toLowerCase();
+    const isTouchMac =
+      window.navigator.platform === 'MacIntel' && (window.navigator.maxTouchPoints || 0) > 1;
+    const iosDetected = /iphone|ipad|ipod/.test(lowerUa) || isTouchMac;
+    const ipadDetected = /ipad/.test(lowerUa) || isTouchMac;
+
+    const inAppDetected =
+      /fban|fbav|fb_iab|instagram|whatsapp|line|snapchat|micromessenger|twitter|linkedin|gsa\/|telegram|tiktok|bytedance/i.test(
+        lowerUa
+      );
+    const iosNonSafariDetected =
+      iosDetected && /crios|fxios|edgios|opios|yabrowser|duckduckgo/i.test(lowerUa);
+
+    setIsIOS(iosDetected);
+    setIsIPad(ipadDetected);
+    setIsAndroid(/android/.test(lowerUa));
+    setIsInAppBrowser(inAppDetected);
+    setIsIOSNonSafari(iosNonSafariDetected);
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -56,7 +75,10 @@ export function usePWAInstall() {
     isInstallable: !!deferredPrompt,
     isInstalled,
     isIOS,
+    isIPad,
     isAndroid,
+    isInAppBrowser,
+    isIOSNonSafari,
     install,
   };
 }

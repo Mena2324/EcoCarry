@@ -275,7 +275,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
         particleCount: 55,
         spread: 65,
         origin: { y: 0.7 },
-        colors: ['#186049', '#4A943E', '#D98327', '#ECE8AF'],
+        colors: ['#1F5C3F', '#8DBF4C', '#F2C14E', '#D7263D', '#EFE7D6'],
       });
     } catch {
       // ignore
@@ -422,11 +422,11 @@ export const WeeklyEcoStoryModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-4"
       onClick={handleClose}
     >
       <div
-        className="relative w-full max-w-[420px] h-[90vh] max-h-[760px] rounded-[28px] overflow-hidden bg-[#0e2a20] text-white shadow-2xl border border-white/15 flex flex-col"
+        className="relative w-full max-w-[420px] h-[86dvh] sm:h-[90dvh] max-h-[760px] rounded-[28px] overflow-hidden bg-[#174A32] text-[#F6F1E7] shadow-2xl border border-white/15 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Animated Video Stage (shown whenever an active story exists) */}
@@ -446,15 +446,15 @@ export const WeeklyEcoStoryModal: React.FC = () => {
             {/* Subtle Floating Eco Leaves Overlay */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
               <Leaf
-                className="w-5 h-5 text-[#93d8bb]/70 absolute bottom-28 left-8 animate-story-leaf"
+                className="w-5 h-5 text-[#C3D8C9]/75 absolute bottom-28 left-8 animate-story-leaf"
                 style={{ animationDelay: '0s' }}
               />
               <Leaf
-                className="w-4 h-4 text-[#ECE8AF]/70 absolute bottom-40 right-10 animate-story-leaf"
+                className="w-4 h-4 text-[#F2C14E]/75 absolute bottom-40 right-10 animate-story-leaf"
                 style={{ animationDelay: '1.6s' }}
               />
               <Sparkles
-                className="w-4 h-4 text-[#93d8bb]/60 absolute top-28 right-12 animate-story-leaf"
+                className="w-4 h-4 text-[#8DBF4C]/70 absolute top-28 right-12 animate-story-leaf"
                 style={{ animationDelay: '2.7s' }}
               />
             </div>
@@ -509,7 +509,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       className="h-1.5 rounded-full bg-white/30 overflow-hidden"
                     >
                       <div
-                        className="h-full bg-[#93d8bb] rounded-full transition-none"
+                        className="h-full bg-[#8DBF4C] rounded-full transition-none"
                         style={{ width: `${fill}%` }}
                       />
                     </button>
@@ -520,11 +520,11 @@ export const WeeklyEcoStoryModal: React.FC = () => {
               {/* Header Info & Action Buttons */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-[#186049] border border-[#93d8bb]/50 flex items-center justify-center shrink-0">
-                    <Leaf className="w-4 h-4 text-[#93d8bb]" />
+                  <div className="w-8 h-8 rounded-full bg-[#1F5C3F] border border-[#C3D8C9]/55 flex items-center justify-center shrink-0">
+                    <Leaf className="w-4 h-4 text-[#C3D8C9]" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-[#93d8bb] truncate">
+                    <p className="text-[11px] font-bold text-[#C3D8C9] truncate">
                       {activeStory.weekLabel}
                     </p>
                     <p className="text-xs font-extrabold text-white truncate">
@@ -542,7 +542,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors"
                       aria-label="Manage weekly stories"
                     >
-                      <Pencil className="w-4 h-4 text-[#ECE8AF]" />
+                      <Pencil className="w-4 h-4 text-[#F2C14E]" />
                     </button>
                   )}
                   <button
@@ -553,7 +553,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                     aria-label={isVoiceOn ? 'Mute narration' : 'Enable narration'}
                   >
                     {isVoiceOn ? (
-                      <Volume2 className="w-4 h-4 text-[#93d8bb]" />
+                      <Volume2 className="w-4 h-4 text-[#C3D8C9]" />
                     ) : (
                       <VolumeX className="w-4 h-4 text-white/80" />
                     )}
@@ -592,7 +592,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       onClick={() => handleSelectEpisode(ep.id)}
                       className={`px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap transition-colors ${
                         selected
-                          ? 'bg-[#ECE8AF] text-[#14261C]'
+                          ? 'bg-[#F2C14E] text-[#16201B]'
                           : 'bg-black/40 text-white/80 hover:bg-black/60'
                       }`}
                     >
@@ -604,11 +604,11 @@ export const WeeklyEcoStoryModal: React.FC = () => {
             </div>
 
             {/* Bottom Story Captions, Thought & Controls */}
-            <div className="absolute inset-x-0 bottom-0 z-20 p-4 space-y-3">
+            <div className="absolute inset-x-0 bottom-0 z-20 p-3.5 sm:p-4 space-y-2.5 sm:space-y-3">
               {/* Character Dialogue Card */}
               <div className="rounded-2xl bg-black/55 backdrop-blur-md border border-white/15 p-3.5">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-extrabold text-[#93d8bb] uppercase tracking-wider">
+                  <span className="text-[11px] font-extrabold text-[#A9C7B3] uppercase tracking-wider">
                     {currentScene.speaker} · Scene {sceneIndex + 1}/{scenes.length}
                   </span>
                   <div className="flex items-center gap-1">
@@ -636,14 +636,14 @@ export const WeeklyEcoStoryModal: React.FC = () => {
               </div>
 
               {/* Thought of the Week Box */}
-              <div className="rounded-2xl bg-[#186049]/90 border border-[#93d8bb]/30 px-3.5 py-2.5">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#ECE8AF]">
+              <div className="rounded-2xl bg-[#1F5C3F]/92 border border-[#A9C7B3]/35 px-3.5 py-2.5">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#F2C14E]">
                   Thought of the Week
                 </p>
-                <p className="text-xs text-[#FAF9F5] mt-0.5 leading-snug">
+                <p className="text-xs text-[#F6F1E7] mt-0.5 leading-snug">
                   {activeStory.thoughtOfTheWeek}
                 </p>
-                <p className="text-[10px] font-semibold text-[#93d8bb] mt-1">
+                <p className="text-[10px] font-semibold text-[#C3D8C9] mt-1">
                   {activeStory.impactFact}
                 </p>
               </div>
@@ -660,16 +660,16 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleTakePledge}
-                  className="flex-1 py-3 px-4 rounded-full bg-[#ECE8AF] hover:bg-white text-[#14261C] text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition-all"
+                  className="flex-1 py-3 px-4 rounded-full bg-[#F2C14E] hover:bg-[#F6F1E7] text-[#16201B] text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition-all"
                 >
                   {pledgeTaken ? (
                     <>
-                      <CheckCircle2 className="w-4 h-4 text-[#186049]" />
+                      <CheckCircle2 className="w-4 h-4 text-[#1F5C3F]" />
                       <span>Plastic-Free Pledge Active!</span>
                     </>
                   ) : (
                     <>
-                      <Leaf className="w-4 h-4 text-[#186049]" />
+                      <Leaf className="w-4 h-4 text-[#1F5C3F]" />
                       <span>No Plastic Bags This Week</span>
                     </>
                   )}
@@ -681,15 +681,15 @@ export const WeeklyEcoStoryModal: React.FC = () => {
 
         {/* Admin Full Manager: Add, Edit, Delete Weekly Eco Stories */}
         {isCurrentUserAdmin && isAdminEditOpen && (
-          <div className="absolute inset-0 z-30 bg-[#FAF9F5] text-[#14261C] flex flex-col">
+          <div className="absolute inset-0 z-30 bg-[#F6F1E7] dark:bg-[#1D2B24] text-[#16201B] dark:text-[#F6F1E7] flex flex-col">
             {/* Manager Header */}
-            <div className="p-4 border-b border-[#E2DEC2] bg-[#def3e3]/60 flex items-center justify-between gap-2">
+            <div className="p-4 border-b border-[#DDD4C1] dark:border-[#2E4238] bg-[#C3D8C9]/55 dark:bg-[#174A32] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {adminView === 'form' && weeklyStories.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setAdminView('list')}
-                    className="w-9 h-9 rounded-full bg-white border border-[#E2DEC2] flex items-center justify-center text-[#14261C] hover:bg-[#def3e3] shrink-0"
+                    className="w-9 h-9 rounded-full bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] flex items-center justify-center text-[#16201B] dark:text-[#F6F1E7] hover:bg-[#C3D8C9]/45 dark:hover:bg-[#1F5C3F] shrink-0"
                     aria-label="Back to story list"
                   >
                     <ArrowLeft className="w-4 h-4" />
@@ -703,7 +703,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       ? 'Edit Story Episode'
                       : 'Add New Story Episode'}
                   </h3>
-                  <p className="text-[11px] text-[#707974] truncate">
+                  <p className="text-[11px] text-[#55665D] dark:text-[#A9C7B3] truncate">
                     {adminView === 'list'
                       ? `${weeklyStories.length} story episode${weeklyStories.length === 1 ? '' : 's'} shown on Home`
                       : 'Configure story text, thought, and animated scenes'}
@@ -716,9 +716,9 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={startAddStory}
-                    className="px-3 py-2 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold flex items-center gap-1"
+                    className="px-3 py-2 rounded-full bg-[#1F5C3F] dark:bg-[#2E7050] hover:bg-[#174A32] text-white text-xs font-bold flex items-center gap-1"
                   >
-                    <Plus className="w-3.5 h-3.5 text-[#93d8bb]" />
+                    <Plus className="w-3.5 h-3.5 text-[#C3D8C9]" />
                     <span>Add</span>
                   </button>
                 )}
@@ -732,7 +732,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       setIsPaused(false);
                     }
                   }}
-                  className="w-9 h-9 rounded-full text-[#707974] hover:bg-[#def3e3] flex items-center justify-center"
+                  className="w-9 h-9 rounded-full text-[#55665D] dark:text-[#A9C7B3] hover:bg-[#C3D8C9]/55 dark:hover:bg-[#1F5C3F] flex items-center justify-center"
                   aria-label="Close story manager"
                 >
                   <X className="w-4 h-4" />
@@ -745,20 +745,20 @@ export const WeeklyEcoStoryModal: React.FC = () => {
               {adminView === 'list' ? (
                 <>
                   {weeklyStories.length === 0 ? (
-                    <div className="p-6 text-center rounded-2xl bg-white border border-[#E2DEC2] space-y-3">
-                      <Leaf className="w-8 h-8 text-[#186049] mx-auto" />
+                    <div className="p-6 text-center rounded-2xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] space-y-3">
+                      <Leaf className="w-8 h-8 text-[#1F5C3F] dark:text-[#A9C7B3] mx-auto" />
                       <div>
-                        <p className="text-xs font-extrabold text-[#14261C]">
+                        <p className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                           No weekly eco stories published
                         </p>
-                        <p className="text-[11px] text-[#707974] mt-1">
+                        <p className="text-[11px] text-[#55665D] dark:text-[#A9C7B3] mt-1">
                           Add a new story episode or restore the 4 built-in stories.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={startAddStory}
-                        className="px-4 py-2.5 rounded-full bg-[#186049] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                        className="px-4 py-2.5 rounded-full bg-[#1F5C3F] dark:bg-[#2E7050] text-white text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Create First Story</span>
@@ -769,21 +769,21 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       {weeklyStories.map((st) => (
                         <div
                           key={st.id}
-                          className="rounded-2xl bg-white border border-[#E2DEC2] p-3 flex items-center gap-3 shadow-xs"
+                          className="rounded-2xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] p-3 flex items-center gap-3 shadow-xs"
                         >
                           <img
                             src={st.scenes[0]?.image || getStoryArtByKey('campus')}
                             alt={st.title}
-                            className="w-12 h-14 rounded-xl object-cover border border-[#E2DEC2] shrink-0"
+                            className="w-12 h-14 rounded-xl object-cover border border-[#DDD4C1] dark:border-[#2E4238] shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[10px] font-extrabold text-[#186049] truncate">
+                            <p className="text-[10px] font-extrabold text-[#1F5C3F] dark:text-[#A9C7B3] truncate">
                               {st.weekNumber === 0 ? 'Featured' : `Week ${st.weekNumber}`} · {st.scenes.length} scene{st.scenes.length === 1 ? '' : 's'}
                             </p>
-                            <p className="text-xs font-extrabold text-[#14261C] truncate">
+                            <p className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7] truncate">
                               {st.title}
                             </p>
-                            <p className="text-[11px] text-[#707974] truncate">
+                            <p className="text-[11px] text-[#55665D] dark:text-[#A9C7B3] truncate">
                               {st.thoughtOfTheWeek}
                             </p>
                           </div>
@@ -791,7 +791,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => startEditStory(st)}
-                              className="w-9 h-9 rounded-full bg-[#def3e3] hover:bg-[#186049] text-[#186049] hover:text-white flex items-center justify-center transition-colors"
+                              className="w-9 h-9 rounded-full bg-[#C3D8C9]/55 dark:bg-[#174A32] hover:bg-[#1F5C3F] text-[#1F5C3F] dark:text-[#A9C7B3] hover:text-white flex items-center justify-center transition-colors"
                               aria-label={`Edit ${st.title}`}
                               title="Edit story"
                             >
@@ -801,7 +801,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                               type="button"
                               disabled={deletingId === st.id}
                               onClick={() => handleDeleteStory(st.id)}
-                              className="w-9 h-9 rounded-full bg-[#ffdad6]/70 hover:bg-[#ba1a1a] text-[#ba1a1a] hover:text-white flex items-center justify-center transition-colors disabled:opacity-50"
+                              className="w-9 h-9 rounded-full bg-[#ffdad6]/70 dark:bg-[#3A1617] hover:bg-[#ba1a1a] text-[#ba1a1a] dark:text-[#FFB4AB] hover:text-white flex items-center justify-center transition-colors disabled:opacity-50"
                               aria-label={`Delete ${st.title}`}
                               title="Delete story"
                             >
@@ -817,7 +817,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={resetWeeklyStoriesToDefault}
-                      className="w-full py-2.5 rounded-full text-xs font-bold text-[#186049] bg-[#def3e3]/60 hover:bg-[#def3e3] flex items-center justify-center gap-1.5 mt-2"
+                      className="w-full py-2.5 rounded-full text-xs font-bold text-[#1F5C3F] dark:text-[#A9C7B3] bg-[#C3D8C9]/55 dark:bg-[#174A32] hover:bg-[#C3D8C9] dark:hover:bg-[#1F5C3F] flex items-center justify-center gap-1.5 mt-2"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Restore Default 4 Weekly Stories</span>
@@ -843,7 +843,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                             weekNumber: Number(e.target.value),
                           }))
                         }
-                        className="w-full h-10 px-3 rounded-xl bg-white border border-[#E2DEC2] text-xs"
+                        className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7]"
                       />
                     </div>
                     <div className="col-span-2">
@@ -862,7 +862,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                           }))
                         }
                         placeholder="e.g. Week 1 · Ocean Guardians"
-                        className="w-full h-10 px-3 rounded-xl bg-white border border-[#E2DEC2] text-xs"
+                        className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                       />
                     </div>
                   </div>
@@ -878,7 +878,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                         setFormDraft((prev) => ({ ...prev, title: e.target.value }))
                       }
                       placeholder="e.g. One Refused Plastic Bag Saves a Reef"
-                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#E2DEC2] text-xs"
+                      className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                     />
                   </div>
 
@@ -896,7 +896,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                         }))
                       }
                       placeholder="e.g. Maya & Leo"
-                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#E2DEC2] text-xs"
+                      className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                     />
                   </div>
 
@@ -916,7 +916,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                         }))
                       }
                       placeholder="Key message shown at the bottom of the story..."
-                      className="w-full p-3 rounded-xl bg-white border border-[#E2DEC2] text-xs"
+                      className="w-full p-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                     />
                   </div>
 
@@ -932,21 +932,21 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       onChange={(e) =>
                         setFormDraft((prev) => ({ ...prev, impactFact: e.target.value }))
                       }
-                      className="w-full h-10 px-3 rounded-xl bg-white border border-[#E2DEC2] text-xs"
+                      className="w-full h-10 px-3 rounded-xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7]"
                     />
                   </div>
 
                   {/* Animated Story Scenes Editor */}
-                  <div className="pt-2 border-t border-[#E2DEC2] space-y-2.5">
+                  <div className="pt-2 border-t border-[#DDD4C1] dark:border-[#2E4238] space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-[#14261C]">
+                      <span className="text-xs font-extrabold text-[#16201B] dark:text-[#F6F1E7]">
                         Story Scenes ({formDraft.scenes.length}/4)
                       </span>
                       {formDraft.scenes.length < 4 && (
                         <button
                           type="button"
                           onClick={addSceneToDraft}
-                          className="px-2.5 py-1 rounded-full bg-[#def3e3] text-[#186049] text-[11px] font-bold flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-full bg-[#C3D8C9]/55 dark:bg-[#174A32] text-[#1F5C3F] dark:text-[#A9C7B3] text-[11px] font-bold flex items-center gap-1"
                         >
                           <Plus className="w-3 h-3" /> Add Scene
                         </button>
@@ -956,17 +956,17 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                     {formDraft.scenes.map((sc, idx) => (
                       <div
                         key={sc.id}
-                        className="rounded-2xl bg-white border border-[#E2DEC2] p-3 space-y-2"
+                        className="rounded-2xl bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] p-3 space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-extrabold text-[#186049]">
+                          <span className="text-[11px] font-extrabold text-[#1F5C3F] dark:text-[#A9C7B3]">
                             Scene {idx + 1}
                           </span>
                           {formDraft.scenes.length > 1 && (
                             <button
                               type="button"
                               onClick={() => removeSceneFromDraft(idx)}
-                              className="text-[11px] font-bold text-[#ba1a1a] hover:underline flex items-center gap-0.5"
+                              className="text-[11px] font-bold text-[#ba1a1a] dark:text-[#FFB4AB] hover:underline flex items-center gap-0.5"
                             >
                               <Trash2 className="w-3 h-3" /> Remove
                             </button>
@@ -984,8 +984,8 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                                 onClick={() => updateSceneDraft(idx, { artKey: opt.key })}
                                 className={`rounded-xl overflow-hidden border-2 transition-all ${
                                   selected
-                                    ? 'border-[#186049] ring-2 ring-[#4A943E]/40'
-                                    : 'border-[#E2DEC2] opacity-75 hover:opacity-100'
+                                    ? 'border-[#1F5C3F] dark:border-[#A9C7B3] ring-2 ring-[#8DBF4C]/45'
+                                    : 'border-[#DDD4C1] dark:border-[#2E4238] opacity-75 hover:opacity-100'
                                 }`}
                                 title={opt.label}
                               >
@@ -1009,7 +1009,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                               updateSceneDraft(idx, { speaker: e.target.value })
                             }
                             placeholder="Speaker name"
-                            className="h-9 px-2.5 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs"
+                            className="h-9 px-2.5 rounded-xl bg-[#F6F1E7] dark:bg-[#16201B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                           />
                           <select
                             value={sc.motion}
@@ -1018,7 +1018,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                                 motion: e.target.value as EcoStoryScene['motion'],
                               })
                             }
-                            className="h-9 px-2 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs font-semibold"
+                            className="h-9 px-2 rounded-xl bg-[#F6F1E7] dark:bg-[#16201B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs font-semibold text-[#16201B] dark:text-[#F6F1E7]"
                           >
                             <option value="zoomIn">Zoom In</option>
                             <option value="panRight">Pan Right</option>
@@ -1036,7 +1036,7 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                             updateSceneDraft(idx, { caption: e.target.value })
                           }
                           placeholder="Dialogue or scene caption..."
-                          className="w-full p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E2DEC2] text-xs"
+                          className="w-full p-2.5 rounded-xl bg-[#F6F1E7] dark:bg-[#16201B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs text-[#16201B] dark:text-[#F6F1E7] placeholder:text-[#55665D] dark:placeholder:text-[#A9C7B3]"
                         />
                       </div>
                     ))}
@@ -1048,14 +1048,14 @@ export const WeeklyEcoStoryModal: React.FC = () => {
                       onClick={() =>
                         weeklyStories.length === 0 ? handleClose() : setAdminView('list')
                       }
-                      className="flex-1 py-2.5 rounded-full bg-white border border-[#E2DEC2] text-xs font-bold"
+                      className="flex-1 py-2.5 rounded-full bg-white dark:bg-[#22342B] border border-[#DDD4C1] dark:border-[#2E4238] text-xs font-bold text-[#16201B] dark:text-[#F6F1E7]"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isSavingStory}
-                      className="flex-1 py-2.5 rounded-full bg-[#186049] hover:bg-[#004734] text-white text-xs font-bold"
+                      className="flex-1 py-2.5 rounded-full bg-[#1F5C3F] dark:bg-[#2E7050] hover:bg-[#174A32] text-white text-xs font-bold"
                     >
                       {isSavingStory
                         ? 'Saving...'

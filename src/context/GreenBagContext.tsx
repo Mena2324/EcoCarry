@@ -65,6 +65,9 @@ import {
   getStoryArtByKey,
   CASHIER_REPEAT_QR_ID,
   CASHIER_REPEAT_QR_TOKEN,
+  BAG_TYPE_SPECIAL,
+  BAG_TYPE_PRO,
+  normalizeBagType,
   DevAccount,
 } from '../data/mockData';
 
@@ -372,7 +375,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         particleCount: 50,
         spread: 60,
         origin: { y: 0.65 },
-        colors: ['#186049', '#4A943E', '#D98327', '#ECE8AF'],
+        colors: ['#1F5C3F', '#8DBF4C', '#F2C14E', '#D7263D', '#EFE7D6'],
       });
     } catch {
       // ignore
@@ -454,10 +457,14 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       collection(db, 'bags'),
       (snapshot) => {
         if (!snapshot.empty) {
-          const liveBags: GlobalBag[] = snapshot.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<GlobalBag, 'id'>),
-          }));
+          const liveBags: GlobalBag[] = snapshot.docs.map((d) => {
+            const raw = d.data() as Omit<GlobalBag, 'id'>;
+            return {
+              id: d.id,
+              ...raw,
+              type: normalizeBagType(raw.type, raw.bagNumber || d.id),
+            };
+          });
           setGlobalBags(liveBags);
         }
       },
@@ -806,10 +813,14 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const unsubBags = onSnapshot(
           bagsColRef,
           (snapshot) => {
-            const liveBags: ActiveBag[] = snapshot.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<ActiveBag, 'id'>),
-            }));
+            const liveBags: ActiveBag[] = snapshot.docs.map((d) => {
+              const raw = d.data() as Omit<ActiveBag, 'id'>;
+              return {
+                id: d.id,
+                ...raw,
+                type: normalizeBagType(raw.type, raw.bagNumber || d.id),
+              };
+            });
             setActiveBags(liveBags);
           },
           (error) => {
@@ -1361,7 +1372,7 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           // 2. Add to user's active bag list
           transaction.set(userBagDocRef, {
             bagNumber: bagData.bagNumber,
-            type: bagData.type,
+            type: normalizeBagType(bagData.type, bagData.bagNumber),
             borrowedAt: new Date().toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric',
@@ -1567,19 +1578,36 @@ export const GreenBagProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       showToast('Syncing all 200 bags to Firestore...', 'info');
       const existingSnap = await getDocs(collection(db, 'bags'));
-      const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+      const existingMap = new Map(existingSnap.docs.map((d) => [d.id, d.data()]));
       let added = 0;
+      let updated = 0;
 
       for (const bag of INITIAL_GLOBAL_BAGS) {
-        if (!existingIds.has(bag.id)) {
+        const existingData = existingMap.get(bag.id);
+        if (!existingData) {
           await setDoc(doc(db, 'bags', bag.id), {
             ...bag,
             createdAt: serverTimestamp(),
           });
           added++;
+        } else if (
+          existingData.type !== BAG_TYPE_SPECIAL &&
+          existingData.type !== BAG_TYPE_PRO
+        ) {
+          await setDoc(
+            doc(db, 'bags', bag.id),
+            {
+              type: bag.type,
+            },
+            { merge: true }
+          );
+          updated++;
         }
       }
-      showToast(`All 200 bags are active in Firestore (${added} newly created).`, 'success');
+      showToast(
+        `All 200 bags synced to Firestore (${added} created, ${updated} bag names updated).`,
+        'success'
+      );
     } catch (err) {
       console.error('Failed to seed 200 bags:', err);
       showToast('Failed to seed bags to Firestore.', 'warning');

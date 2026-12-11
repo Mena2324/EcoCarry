@@ -1,5 +1,6 @@
 import {
   ActiveBag,
+  BagType,
   Station,
   Reward,
   EcoBadge,
@@ -41,11 +42,30 @@ export const INITIAL_CAMPUS_METRICS: CampusMetrics = {
 
 export const INITIAL_ACTIVE_BAGS: ActiveBag[] = [];
 
-const BAG_TYPES: Array<'Heavy Canvas Tote' | 'Thermal Meal Pouch' | 'Compact Daily Sling'> = [
-  'Heavy Canvas Tote',
-  'Thermal Meal Pouch',
-  'Compact Daily Sling',
-];
+export const BAG_TYPE_SPECIAL: BagType = 'EcoCarry Collector’s Edition';
+export const BAG_TYPE_PRO: BagType = 'EcoCarry Pro';
+
+export const normalizeBagType = (rawType?: string | null, bagNumber?: string | null): BagType => {
+  if (rawType === BAG_TYPE_SPECIAL || rawType === "EcoCarry Collector's Edition") {
+    return BAG_TYPE_SPECIAL;
+  }
+  if (rawType === BAG_TYPE_PRO) {
+    return BAG_TYPE_PRO;
+  }
+  if (bagNumber) {
+    const match = bagNumber.match(/(\d+)/);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (!Number.isNaN(num)) {
+        return (num - 1) % 5 === 0 ? BAG_TYPE_SPECIAL : BAG_TYPE_PRO;
+      }
+    }
+  }
+  if (rawType === 'Heavy Canvas Tote') {
+    return BAG_TYPE_SPECIAL;
+  }
+  return BAG_TYPE_PRO;
+};
 
 const STATIONS_MAP = [
   { id: 'st-1', name: 'APU Central Cafeteria' },
@@ -62,7 +82,7 @@ export const CASHIER_REPEAT_QR_TOKEN = 'TOKEN-GB-1111-CASHIER';
 export const INITIAL_GLOBAL_BAGS: GlobalBag[] = Array.from({ length: 200 }, (_, i) => {
   const num = (i + 1).toString().padStart(4, '0');
   const bagNumber = `GB-${num}`;
-  const type = BAG_TYPES[i % 3];
+  const type: BagType = i % 5 === 0 ? BAG_TYPE_SPECIAL : BAG_TYPE_PRO;
   const station = STATIONS_MAP[i % 6];
   const hexHash = ((i * 9301 + 49297) % 233280).toString(16).toUpperCase();
   return {

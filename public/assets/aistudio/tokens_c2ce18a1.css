@@ -1,0 +1,17 @@
+/* Eco Carry — Rainforest Fresh design tokens */
+:root {
+  --ec-forest: #1F5C3F;      /* primary */
+  --ec-forest-deep: #174A32;
+  --ec-forest-mid: #2E7050;
+  --ec-sage: #A9C7B3;
+  --ec-pandan: #8DBF4C;      /* rewards & highlights, never in the logo */
+  --ec-cream: #F6F1E7;       /* canvas / background */
+  --ec-fabric: #EFE7D6;      /* bag fabric */
+  --ec-ink: #16201B;         /* text */
+  --ec-red: #D7263D;         /* deals & stamps only */
+  --ec-font: "Bricolage Grotesque", system-ui, sans-serif;
+  --ec-weight-headline: 800;
+  --ec-weight-subhead: 700;
+  --ec-weight-body: 400;
+  --ec-tracking-headline: -0.045em;
+}

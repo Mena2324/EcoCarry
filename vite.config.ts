@@ -11,15 +11,22 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        includeAssets: [
+          'favicon.ico',
+          'apple-touch-icon.png',
+          'icon.svg',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
         manifest: {
           id: '/',
           name: 'EcoCarry — Campus Reusable Bag Network',
           short_name: 'EcoCarry',
           description:
             'EcoCarry — Tactile modern campus eco-bag borrowing, tracking, and rewards app for sustainable university life.',
-          theme_color: '#186049',
-          background_color: '#FAF9F5',
+          theme_color: '#1F5C3F',
+          background_color: '#F6F1E7',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',

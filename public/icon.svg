@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#186049" />
-      <stop offset="100%" stop-color="#0d4231" />
+      <stop offset="0%" stop-color="#1F5C3F" />
+      <stop offset="100%" stop-color="#174A32" />
     </linearGradient>
     <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#b5ecd2" />
-      <stop offset="100%" stop-color="#6cc79d" />
+      <stop offset="0%" stop-color="#F6F1E7" />
+      <stop offset="100%" stop-color="#C3D8C9" />
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
@@ -14,7 +14,7 @@
   <path
     d="M178 184v-24c0-43 35-78 78-78s78 35 78 78v24"
     fill="none"
-    stroke="#93d8bb"
+    stroke="#A9C7B3"
     stroke-width="24"
     stroke-linecap="round"
   />
@@ -24,12 +24,12 @@
     width="280"
     height="236"
     rx="44"
-    fill="#FAF9F5"
+    fill="#F6F1E7"
     fill-opacity="0.14"
-    stroke="#93d8bb"
+    stroke="#A9C7B3"
     stroke-width="20"
   />
-  <!-- Eco Leaf Emblem -->
+  <!-- Eco Leaf Emblem (strictly Rainforest / Cream / Sage — no Pandan inside logo) -->
   <path
     d="M326 232c-58 0-112 34-122 92-4 22 4 42 18 54 16-24 44-44 76-54-26 16-48 38-60 62 12 4 25 6 38 4 56-8 92-62 84-120-2-15-8-28-34-38z"
     fill="url(#leafGrad)"
@@ -37,7 +37,7 @@
   <path
     d="M214 388c22-36 56-68 98-92"
     fill="none"
-    stroke="#186049"
+    stroke="#1F5C3F"
     stroke-width="14"
     stroke-linecap="round"
   />

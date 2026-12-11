@@ -1,36 +1,107 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --ec-forest: #1F5C3F;      /* primary */
+    --ec-forest-deep: #174A32;
+    --ec-forest-mid: #2E7050;
+    --ec-sage: #A9C7B3;
+    --ec-light-sage: #C3D8C9;
+    --ec-pandan: #8DBF4C;      /* rewards & highlights, never in the logo */
+    --ec-cream: #F6F1E7;       /* canvas / background */
+    --ec-fabric: #EFE7D6;      /* bag fabric */
+    --ec-ink: #16201B;         /* text */
+    --ec-red: #D7263D;         /* deals & stamps only */
+    --ec-sun: #F2C14E;         /* sun & gold highlights */
+    --ec-font: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+    --ec-weight-headline: 800;
+    --ec-weight-subhead: 700;
+    --ec-weight-body: 400;
+    --ec-tracking-headline: -0.045em;
+    --font-sans: var(--ec-font);
+  }
+
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
-    font-family: var(--font-sans);
-    background-color: #FAF9F5;
-    color: #14261C;
+    font-family: var(--ec-font);
+    font-weight: var(--ec-weight-body);
+    background-color: #F6F1E7;
+    color: #16201B;
     margin: 0;
     padding: 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1 {
+    font-weight: var(--ec-weight-headline);
+    letter-spacing: var(--ec-tracking-headline);
+  }
+
+  h2 {
+    font-weight: var(--ec-weight-subhead);
+    letter-spacing: -0.03em;
+  }
+
+  html.dark body {
+    background-color: #16201B;
+    color: #F6F1E7;
+  }
+}
+
+/* iOS Notch & Home Indicator Safe Areas */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Prevent iOS Safari from auto-zooming the viewport when tapping inputs < 16px */
+@media screen and (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
 /* Custom elevations specified in design document */
 .shadow-tactile-sm {
-  box-shadow: 0px 2px 8px rgba(20, 38, 28, 0.05);
+  box-shadow: 0px 2px 8px rgba(22, 32, 27, 0.06);
+}
+
+html.dark .shadow-tactile-sm {
+  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 .shadow-tactile-md {
-  box-shadow: 0px 8px 24px rgba(20, 38, 28, 0.08);
+  box-shadow: 0px 8px 24px rgba(22, 32, 27, 0.09);
+}
+
+html.dark .shadow-tactile-md {
+  box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.48);
 }
 
 .shadow-tactile-fab {
-  box-shadow: 0px 12px 28px rgba(24, 96, 73, 0.28);
+  box-shadow: 0px 12px 28px rgba(31, 92, 63, 0.30);
+}
+
+html.dark .shadow-tactile-fab {
+  box-shadow: 0px 12px 28px rgba(0, 0, 0, 0.58);
 }
 
 .shadow-kraft-glow {
-  box-shadow: 0 4px 20px -2px rgba(217, 131, 39, 0.2);
+  box-shadow: 0 4px 20px -2px rgba(242, 193, 78, 0.28);
 }
 
 /* Simulated perforated coupon / stamp edge */
@@ -44,7 +115,7 @@
   bottom: 0;
   right: -1px;
   width: 2px;
-  background-image: linear-gradient(to bottom, #FAF9F5 50%, transparent 50%);
+  background-image: linear-gradient(to bottom, #F6F1E7 50%, transparent 50%);
   background-size: 2px 14px;
 }
 
@@ -91,11 +162,17 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E2DEC2;
+  background: #DDD4C1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #bfc9c2;
+  background: #A9C7B3;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #283B31;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #2E7050;
 }
 
 /* Weekly Eco Story Video Ken Burns & Motion Effects */
